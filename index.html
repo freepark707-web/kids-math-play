@@ -5,95 +5,250 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#ff5d9e" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="반짝 숫자놀이" />
-  <title>🎀 반짝반짝 숫자 놀이 · Học Số Vui Nhộn v3.1</title>
-  <link rel="stylesheet" href="./styles.css?v=3.1" />
+  <meta name="apple-mobile-web-app-title" content="반짝 키즈 아카데미" />
+  <title>🎀 반짝 키즈 아카데미 (5세~초1 · 한·영·베) v4.0</title>
+  <link rel="stylesheet" href="./styles.css?v=4.0" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- 초슬림 상단 바 (여백 최소화 → 그림을 최대한 위로, 크게!) -->
+    <!-- 초슬림 공통 상단 바 -->
     <header class="top-bar">
       <div class="top-row-1">
         <div class="brand-wrap">
+          <button type="button" class="home-nav-btn hidden" id="btnBackHome" aria-label="대시보드 홈">🏠</button>
           <span class="brand-mini-char" id="brandCharIcon"></span>
-          <h1 id="appTitle">반짝 숫자놀이</h1>
+          <h1 id="appTitle">반짝 아카데미</h1>
         </div>
         <div class="lang-pills" role="group" aria-label="Language">
-          <button type="button" class="pill-btn active" data-lang="ko" id="btnLangKo">🇰🇷 한</button>
-          <button type="button" class="pill-btn" data-lang="vi" id="btnLangVi">🇻🇳 Việt</button>
-          <button type="button" class="pill-btn" data-lang="both" id="btnLangBoth">🇰🇷+🇻🇳</button>
+          <button type="button" class="pill-btn active" data-lang="ko">🇰🇷 한</button>
+          <button type="button" class="pill-btn" data-lang="en">🇺🇸 EN</button>
+          <button type="button" class="pill-btn" data-lang="vi">🇻🇳 Việt</button>
+          <button type="button" class="pill-btn" data-lang="all">🌍 3국어</button>
         </div>
-        <button type="button" class="sticker-pill" id="btnOpenStickers">
+        <button type="button" class="sticker-pill" id="btnOpenStickers" title="내 스티커방">
           <span>🎁</span><strong id="stickerCountText">0</strong>
         </button>
       </div>
-
-      <div class="top-row-2">
-        <div class="stage-pills" role="group" aria-label="Progressive Difficulty">
-          <button type="button" class="stage-btn active" data-stage="1" id="btnStage1">🐣 1단계 (그림 1~5)</button>
-          <button type="button" class="stage-btn" data-stage="2" id="btnStage2">🌼 2단계 (그림 1~10)</button>
-          <button type="button" class="stage-btn" data-stage="3" id="btnStage3">👑 3단계 (숫자만!)</button>
-        </div>
-      </div>
     </header>
 
-    <!-- 4가지 놀이 탭 + 별 게이지 초슬림 통합 -->
-    <nav class="mode-bar" role="tablist">
-      <button type="button" class="mode-btn active" data-mode="count" id="tabCount">
-        <span class="m-ic">🔢</span><span class="m-tx" id="lblTabCount">세기</span>
-      </button>
-      <button type="button" class="mode-btn" data-mode="add" id="tabAdd">
-        <span class="m-ic">➕</span><span class="m-tx" id="lblTabAdd">더하기</span>
-      </button>
-      <button type="button" class="mode-btn" data-mode="sub" id="tabSub">
-        <span class="m-ic">➖</span><span class="m-tx" id="lblTabSub">빼기</span>
-      </button>
-      <button type="button" class="mode-btn" data-mode="compare" id="tabCompare">
-        <span class="m-ic">⚖️</span><span class="m-tx" id="lblTabCompare">누가 커?</span>
-      </button>
-    </nav>
-
-    <!-- 메인 놀이 카드 (그림 최대화!) -->
-    <main class="play-card" id="playCard">
-      <div class="card-top-strip">
-        <div class="prompt-inline">
-          <div class="prompt-main" id="promptMain">아기상어를 하나씩 톡톡 눌러서 세어보자!</div>
-          <div class="prompt-sub" id="promptSub"></div>
+    <!-- =================================================================== -->
+    <!-- 🏠 VIEW 1: 메인 대시보드 홈 허브 -->
+    <!-- =================================================================== -->
+    <section class="view-section" id="viewHome">
+      <div class="home-hero">
+        <div class="hero-chars" id="homeHeroChars"></div>
+        <div class="hero-copy">
+          <h2 id="homeWelcomeTitle">안녕! 오늘 무엇을 놀며 배울까?</h2>
+          <p id="homeWelcomeSub">5세 ~ 초1 · 한국어 🇰🇷 · 영어 🇺🇸 · 베트남어 🇻🇳 (별 5개마다 동요 댄스 파티!)</p>
         </div>
-        <div class="strip-right">
-          <div class="star-slots" id="starSlots" aria-label="5 stars for gift">
-            <span class="star-slot">☆</span>
-            <span class="star-slot">☆</span>
-            <span class="star-slot">☆</span>
-            <span class="star-slot">☆</span>
-            <span class="star-slot">☆</span>
+        <div class="home-star-bar">
+          <div class="star-slots" id="homeStarSlots">
+            <span class="star-slot">☆</span><span class="star-slot">☆</span><span class="star-slot">☆</span><span class="star-slot">☆</span><span class="star-slot">☆</span>
           </div>
-          <button type="button" class="speak-again-btn" id="btnReplayPrompt" aria-label="다시 듣기">🔊</button>
+          <span class="home-star-hint" id="homeStarHint">별 5개 모으면 댄스 파티!</span>
         </div>
       </div>
 
-      <!-- 대형 캐릭터 그림 무대 (Lv.3에서는 순수 대형 숫자 수식 무대로 전환!) -->
-      <div class="visual-stage" id="visualStage"></div>
+      <!-- 4대 핵심 학습 대시보드 카드 -->
+      <div class="hub-grid">
+        <button type="button" class="hub-card hub-math" data-goto="math">
+          <div class="hub-badge" id="badgeMath">5세~초1</div>
+          <div class="hub-icon">🔢</div>
+          <h3 id="hubTitleMath">숫자 · 연산 놀이터</h3>
+          <p id="hubDescMath">세기 · 더하기 · 빼기 · 곱하기 · 나누기</p>
+          <div class="hub-tags"><span>➕</span><span>➖</span><span>✖️</span><span>➗</span></div>
+        </button>
 
-      <!-- 수식 바 (Lv.1~2에서 그림과 수식 연결) -->
-      <div class="equation-bar" id="equationBar"></div>
+        <button type="button" class="hub-card hub-hangul" data-goto="hangul">
+          <div class="hub-badge">🇰🇷 ㄱ~ㅎ</div>
+          <div class="hub-icon">가</div>
+          <h3 id="hubTitleHangul">한글 자음 · 모음</h3>
+          <p id="hubDescHangul">자음 14 · 모음 10 · 소리 퀴즈</p>
+          <div class="hub-tags"><span>ㄱ</span><span>ㄴ</span><span>ㅏ</span><span>ㅓ</span></div>
+        </button>
 
-      <!-- 정답 숫자 카드 (크고 큼직하게!) -->
-      <div class="choices-grid" id="choicesGrid"></div>
+        <button type="button" class="hub-card hub-alpha" data-goto="alpha">
+          <div class="hub-badge">🇺🇸 A~Z</div>
+          <div class="hub-icon">ABC</div>
+          <h3 id="hubTitleAlpha">영어 알파벳 파닉스</h3>
+          <p id="hubDescAlpha">A~Z 원어민 발음 · 동물 단어 · 퀴즈</p>
+          <div class="hub-tags"><span>Aa</span><span>Bb</span><span>Cc</span></div>
+        </button>
 
-      <!-- 하단 도우미 버튼 (시리즈 선택 + 힌트 + 다른 문제) -->
-      <div class="helper-row">
-        <button type="button" class="helper-btn series-btn" id="btnSeriesCycle">🌈 전체 (32)</button>
-        <button type="button" class="helper-btn" id="btnDemoAnim">✨ 하나씩 세어보기</button>
-        <button type="button" class="helper-btn" id="btnSkipQ">⏭️ 다른 문제</button>
+        <button type="button" class="hub-card hub-words" data-goto="words">
+          <div class="hub-badge">🌍 3개국어</div>
+          <div class="hub-icon">🦁</div>
+          <h3 id="hubTitleWords">동물사진 · 단어 게임</h3>
+          <p id="hubDescWords">실제 동물 사진 16종 · 한·영·베 맞추기</p>
+          <div class="hub-tags"><span>🇰🇷</span><span>🇺🇸</span><span>🇻🇳</span></div>
+        </button>
       </div>
-    </main>
+
+      <!-- 퀵 바로가기 -->
+      <div class="quick-strip">
+        <button type="button" class="quick-chip" id="quickMul">✖️ 곱하기 (구구단)</button>
+        <button type="button" class="quick-chip" id="quickDiv">➗ 나누기 연습</button>
+        <button type="button" class="quick-chip" id="quickWordGame">🎮 단어 맞추기 게임</button>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 🔢 VIEW 2: 숫자 · 사칙연산 놀이터 (세기·더하기·빼기·곱하기·나누기·비교) -->
+    <!-- =================================================================== -->
+    <section class="view-section hidden" id="viewMath">
+      <div class="stage-pills" role="group" aria-label="Difficulty">
+        <button type="button" class="stage-btn active" data-stage="1" id="btnStage1">🐣 1단계 (그림)</button>
+        <button type="button" class="stage-btn" data-stage="2" id="btnStage2">🌼 2단계 (확장)</button>
+        <button type="button" class="stage-btn" data-stage="3" id="btnStage3">👑 3단계 (초1 숫자만!)</button>
+      </div>
+
+      <nav class="mode-bar-6" role="tablist">
+        <button type="button" class="mode-btn" data-mode="count" id="tabCount"><span>🔢</span><b id="lblTabCount">세기</b></button>
+        <button type="button" class="mode-btn active" data-mode="add" id="tabAdd"><span>➕</span><b id="lblTabAdd">더하기</b></button>
+        <button type="button" class="mode-btn" data-mode="sub" id="tabSub"><span>➖</span><b id="lblTabSub">빼기</b></button>
+        <button type="button" class="mode-btn" data-mode="mul" id="tabMul"><span>✖️</span><b id="lblTabMul">곱하기</b></button>
+        <button type="button" class="mode-btn" data-mode="div" id="tabDiv"><span>➗</span><b id="lblTabDiv">나누기</b></button>
+        <button type="button" class="mode-btn" data-mode="compare" id="tabCompare"><span>⚖️</span><b id="lblTabCompare">누가 커?</b></button>
+      </nav>
+
+      <main class="play-card">
+        <div class="card-top-strip">
+          <div class="prompt-inline">
+            <div class="prompt-main" id="promptMain">하츄핑과 함께 풀어보자!</div>
+            <div class="prompt-sub" id="promptSub"></div>
+          </div>
+          <div class="strip-right">
+            <div class="star-slots" id="starSlots">
+              <span class="star-slot">☆</span><span class="star-slot">☆</span><span class="star-slot">☆</span><span class="star-slot">☆</span><span class="star-slot">☆</span>
+            </div>
+            <button type="button" class="speak-again-btn" id="btnReplayPrompt" aria-label="다시 듣기">🔊</button>
+          </div>
+        </div>
+
+        <div class="visual-stage" id="visualStage"></div>
+        <div class="equation-bar" id="equationBar"></div>
+        <div class="choices-grid" id="choicesGrid"></div>
+
+        <div class="helper-row">
+          <button type="button" class="helper-btn series-btn" id="btnSeriesCycle">🌈 전체 (32)</button>
+          <button type="button" class="helper-btn" id="btnDemoAnim">✨ 하나씩 세어보기</button>
+          <button type="button" class="helper-btn" id="btnSkipQ">⏭️ 다른 문제</button>
+        </div>
+      </main>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 🇰🇷 VIEW 3: 한글 자음 · 모음 놀이터 -->
+    <!-- =================================================================== -->
+    <section class="view-section hidden" id="viewHangul">
+      <div class="sub-tab-row">
+        <button type="button" class="sub-tab active" data-hg-tab="consonants" id="btnHgCons">자음 (ㄱ~ㅎ)</button>
+        <button type="button" class="sub-tab" data-hg-tab="vowels" id="btnHgVow">모음 (ㅏ~ㅣ)</button>
+        <button type="button" class="sub-tab quiz-tab" data-hg-tab="quiz" id="btnHgQuiz">🎯 한글 맞추기</button>
+      </div>
+
+      <!-- 카드 학습 영역 -->
+      <div class="play-card" id="hangulLearnWrap">
+        <div class="letter-focus-card" id="hangulFocusCard"></div>
+        <div class="letter-tile-grid" id="hangulTileGrid"></div>
+      </div>
+
+      <!-- 한글 퀴즈 영역 -->
+      <div class="play-card hidden" id="hangulQuizWrap">
+        <div class="card-top-strip">
+          <div class="prompt-inline">
+            <div class="prompt-main" id="hgQuizPrompt">소리를 잘 듣고 맞는 한글을 눌러봐!</div>
+            <div class="prompt-sub" id="hgQuizSub"></div>
+          </div>
+          <div class="strip-right">
+            <div class="star-slots" id="hgStarSlots">
+              <span class="star-slot">☆</span><span class="star-slot">☆</span><span class="star-slot">☆</span><span class="star-slot">☆</span><span class="star-slot">☆</span>
+            </div>
+            <button type="button" class="speak-again-btn" id="btnHgQuizReplay">🔊</button>
+          </div>
+        </div>
+        <div class="quiz-media-stage" id="hgQuizMedia"></div>
+        <div class="choices-grid" id="hgQuizChoices"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 🇺🇸 VIEW 4: 영어 알파벳 A~Z 파닉스 -->
+    <!-- =================================================================== -->
+    <section class="view-section hidden" id="viewAlpha">
+      <div class="sub-tab-row">
+        <button type="button" class="sub-tab active" data-en-tab="cards" id="btnEnCards">🔤 A~Z 파닉스 카드</button>
+        <button type="button" class="sub-tab quiz-tab" data-en-tab="quiz" id="btnEnQuiz">🎯 알파벳 퀴즈</button>
+      </div>
+
+      <div class="play-card" id="alphaLearnWrap">
+        <div class="letter-focus-card" id="alphaFocusCard"></div>
+        <div class="letter-tile-grid alpha-grid" id="alphaTileGrid"></div>
+      </div>
+
+      <div class="play-card hidden" id="alphaQuizWrap">
+        <div class="card-top-strip">
+          <div class="prompt-inline">
+            <div class="prompt-main" id="enQuizPrompt">Listen and tap the matching letter!</div>
+            <div class="prompt-sub" id="enQuizSub"></div>
+          </div>
+          <div class="strip-right">
+            <div class="star-slots" id="enStarSlots">
+              <span class="star-slot">☆</span><span class="star-slot">☆</span><span class="star-slot">☆</span><span class="star-slot">☆</span><span class="star-slot">☆</span>
+            </div>
+            <button type="button" class="speak-again-btn" id="btnEnQuizReplay">🔊</button>
+          </div>
+        </div>
+        <div class="quiz-media-stage" id="enQuizMedia"></div>
+        <div class="choices-grid" id="enQuizChoices"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 🦁 VIEW 5: 동물 사진 · 3개국어 단어 카드 & 맞추기 게임 -->
+    <!-- =================================================================== -->
+    <section class="view-section hidden" id="viewWords">
+      <div class="sub-tab-row">
+        <button type="button" class="sub-tab active" data-w-tab="cards" id="btnWordCards">🖼️ 3개국어 카드</button>
+        <button type="button" class="sub-tab quiz-tab" data-w-tab="game" id="btnWordGame">🎮 단어 맞추기 게임</button>
+      </div>
+
+      <div class="cat-pills" id="wordCatPills"></div>
+
+      <!-- 3개국어 단어 카드 보기 -->
+      <div class="play-card" id="wordCardsWrap">
+        <div class="word-focus-card" id="wordFocusCard"></div>
+        <div class="word-thumb-grid" id="wordThumbGrid"></div>
+      </div>
+
+      <!-- 단어 맞추기 게임 (한국어 / 영어 / 베트남어 선택!) -->
+      <div class="play-card hidden" id="wordGameWrap">
+        <div class="game-lang-row">
+          <button type="button" class="glang-btn active" data-glang="ko">🇰🇷 한국어 맞추기</button>
+          <button type="button" class="glang-btn" data-glang="en">🇺🇸 영어 맞추기</button>
+          <button type="button" class="glang-btn" data-glang="vi">🇻🇳 베트남어 맞추기</button>
+        </div>
+        <div class="card-top-strip">
+          <div class="prompt-inline">
+            <div class="prompt-main" id="wGameWordBig">사자</div>
+            <div class="prompt-sub" id="wGameWordHint">단어를 듣고 알맞은 그림을 톡 눌러봐!</div>
+          </div>
+          <div class="strip-right">
+            <div class="star-slots" id="wStarSlots">
+              <span class="star-slot">☆</span><span class="star-slot">☆</span><span class="star-slot">☆</span><span class="star-slot">☆</span><span class="star-slot">☆</span>
+            </div>
+            <button type="button" class="speak-again-btn" id="btnWGameReplay">🔊</button>
+          </div>
+        </div>
+        <div class="photo-choices-grid" id="wGameChoices"></div>
+      </div>
+    </section>
   </div>
 
-  <!-- 🎉 별 5개 스티커 획득 & 동요 댄스 파티 모달 (별 5개 모을 때만 자동 재생!) -->
+  <!-- 🎉 별 5개 스티커 획득 & 3인방 동요 댄스 파티 모달 -->
   <div class="reward-modal hidden" id="rewardModal" role="dialog" aria-modal="true">
     <div class="reward-card">
-      <div class="reward-song-pill" id="rewardSongTag">🎶 댄스 타임! 🦈 아기상어 송</div>
+      <div class="reward-song-pill" id="rewardSongTag">🎶 별 5개 댄스 파티! 🎀 하츄핑 반짝송</div>
       <div class="dance-stage" id="rewardDanceStage">
         <span class="float-note n1">🎵</span>
         <span class="float-note n2">🎶</span>
@@ -102,7 +257,7 @@
         <div class="dancer hero" id="rewardStickerBig"></div>
         <div class="dancer side-r" id="rewardDancerRight"></div>
       </div>
-      <h2 id="rewardTitle">최고예요! 선물 스티커 획득!</h2>
+      <h2 id="rewardTitle">최고예요! 신나게 춤춰요!</h2>
       <p id="rewardSub"></p>
       <div class="reward-btns">
         <button type="button" class="reward-song-btn" id="btnRewardNextSong">🎶 다른 동요로 춤추기!</button>
@@ -116,18 +271,19 @@
   <div class="reward-modal hidden" id="stickerBookModal" role="dialog" aria-modal="true">
     <div class="reward-card sticker-book-card">
       <div class="sb-head">
-        <h2 id="sbTitle">🎁 내가 모은 인기 캐릭터 스티커</h2>
+        <h2 id="sbTitle">🎁 인기 캐릭터 스티커</h2>
         <button type="button" class="sb-close" id="btnCloseStickerBook">✕</button>
       </div>
-      <p id="sbSub" class="sb-sub">별 5개를 모을 때마다 새 캐릭터 스티커가 열려요!</p>
+      <p id="sbSub" class="sb-sub">별 5개를 모을 때마다 새 캐릭터와 동요 댄스 파티가 열려요!</p>
       <div class="sticker-grid" id="stickerGrid"></div>
     </div>
   </div>
 
   <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
 
-  <script src="./characters.js?v=3.1"></script>
-  <script src="./music_box.js?v=3.1"></script>
-  <script src="./app.js?v=3.1"></script>
+  <script src="./characters.js?v=4.0"></script>
+  <script src="./learning_data.js?v=4.0"></script>
+  <script src="./music_box.js?v=4.0"></script>
+  <script src="./app.js?v=4.0"></script>
 </body>
 </html>
