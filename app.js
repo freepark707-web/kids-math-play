@@ -119,7 +119,7 @@
       if (token !== voiceToken) { resolve(); return; }
       voicePlayer.onended = () => resolve();
       voicePlayer.onerror = () => resolve();
-      voicePlayer.src = `./audio/${key}.mp3?v=1.1`;
+      voicePlayer.src = `./audio/${key}.mp3?v=1.2`;
       const p = voicePlayer.play();
       if (p && typeof p.catch === "function") {
         p.catch(() => resolve());
