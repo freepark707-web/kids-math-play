@@ -405,6 +405,7 @@
     const isVi = l === "vi";
     const isEn = l === "en";
 
+    if ($("lblBackHome")) $("lblBackHome").textContent = isEn ? "Back" : isVi ? "Quay lại" : "뒤로";
     $("appTitle").textContent = isEn ? "Sparkle Academy" : isVi ? "Học Viện Nhí" : "반짝 아카데미";
     $("homeWelcomeTitle").textContent = isEn
       ? "Hi! What shall we play & learn today?"
@@ -467,8 +468,9 @@
     updateRewardSongLabel();
   }
 
-  // ── 뷰(대시보드 화면) 전환 ──
-  function showView(viewName) {
+  // ── 뷰(대시보드 화면) 전환 + 휴대폰/브라우저 뒤로가기(History API) 100% 연동 ──
+  function showView(viewName, fromPopState = false) {
+    const prevView = state.view;
     state.view = viewName;
     if (window.KidsMusicBox) window.KidsMusicBox.stop();
     const map = {
@@ -482,7 +484,16 @@
       const el = $(id);
       if (el) el.classList.toggle("hidden", k !== viewName);
     });
-    if ($("btnBackHome")) $("btnBackHome").classList.toggle("hidden", viewName === "home");
+    const isSub = viewName !== "home";
+    document.body.classList.toggle("in-subview", isSub);
+    if ($("btnBackHome")) $("btnBackHome").classList.toggle("hidden", !isSub);
+
+    // 브라우저/휴대폰 물리 뒤로가기 지원 (대시보드 → 학습화면 이동 시 히스토리 쌓기)
+    if (!fromPopState && prevView !== viewName && window.history && window.history.pushState) {
+      try {
+        window.history.pushState({ view: viewName }, "", `#${viewName}`);
+      } catch (_) {}
+    }
 
     if (viewName === "math") {
       if (!state.q) nextMathQuestion();
@@ -1318,8 +1329,24 @@
       });
     });
 
-    // 대시보드 홈 네비게이션
-    $("btnBackHome").addEventListener("click", () => showView("home"));
+    // 대시보드 홈 네비게이션 (⬅️ 뒤로 버튼 + 로고 클릭 + 휴대폰/브라우저 뒤로가기 모두 지원!)
+    const goHome = () => showView("home");
+    $("btnBackHome").addEventListener("click", goHome);
+    if ($("btnBrandHome")) $("btnBrandHome").addEventListener("click", goHome);
+    window.addEventListener("popstate", (ev) => {
+      // 열린 모달이 있으면 모달부터 닫기
+      if (!$("rewardModal").classList.contains("hidden")) {
+        $("rewardModal").classList.add("hidden");
+        if (window.KidsMusicBox) window.KidsMusicBox.stop();
+        return;
+      }
+      if (!$("stickerBookModal").classList.contains("hidden")) {
+        $("stickerBookModal").classList.add("hidden");
+        return;
+      }
+      const target = (ev.state && ev.state.view) || (location.hash || "").replace("#", "") || "home";
+      showView(["home", "math", "hangul", "alpha", "words"].includes(target) ? target : "home", true);
+    });
     document.querySelectorAll("[data-goto]").forEach((btn) => {
       btn.addEventListener("click", () => showView(btn.dataset.goto));
     });
@@ -1454,7 +1481,8 @@
     }
     applyGlobalLabels();
     bindEvents();
-    showView("home");
+    try { window.history.replaceState({ view: "home" }, "", "#home"); } catch (_) {}
+    showView("home", true);
   }
 
   document.addEventListener("DOMContentLoaded", init);

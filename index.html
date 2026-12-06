@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#ff5d9e" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="반짝 키즈 아카데미" />
-  <title>🎀 반짝 키즈 아카데미 (5세~초1 · 한·영·베) v4.1</title>
-  <link rel="stylesheet" href="./styles.css?v=4.1" />
+  <title>🎀 반짝 키즈 아카데미 (5세~초1 · 한·영·베) v4.2</title>
+  <link rel="stylesheet" href="./styles.css?v=4.2" />
 </head>
 <body>
   <div class="app-shell">
@@ -15,9 +15,11 @@
     <header class="top-bar">
       <div class="top-row-1">
         <div class="brand-wrap">
-          <button type="button" class="home-nav-btn hidden" id="btnBackHome" aria-label="대시보드 홈">🏠</button>
-          <span class="brand-mini-char" id="brandCharIcon"></span>
-          <h1 id="appTitle">반짝 아카데미</h1>
+          <button type="button" class="home-nav-btn hidden" id="btnBackHome" aria-label="뒤로가기 (대시보드 홈)">⬅️ <span id="lblBackHome">홈</span></button>
+          <button type="button" class="brand-home-click" id="btnBrandHome" title="대시보드 홈으로">
+            <span class="brand-mini-char" id="brandCharIcon"></span>
+            <h1 id="appTitle">반짝 아카데미</h1>
+          </button>
         </div>
         <div class="lang-pills" role="group" aria-label="Language">
           <button type="button" class="pill-btn active" data-lang="ko" title="한국어">
@@ -291,9 +293,9 @@
 
   <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
 
-  <script src="./characters.js?v=4.1"></script>
-  <script src="./learning_data.js?v=4.1"></script>
-  <script src="./music_box.js?v=4.1"></script>
-  <script src="./app.js?v=4.1"></script>
+  <script src="./characters.js?v=4.2"></script>
+  <script src="./learning_data.js?v=4.2"></script>
+  <script src="./music_box.js?v=4.2"></script>
+  <script src="./app.js?v=4.2"></script>
 </body>
 </html>
