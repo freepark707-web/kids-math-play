@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#ff5d9e" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="반짝 키즈 아카데미" />
-  <title>🎀 반짝 키즈 아카데미 (5세~초1 · 한·영·베) v4.2</title>
-  <link rel="stylesheet" href="./styles.css?v=4.2" />
+  <title>🎀 반짝 키즈 아카데미 (5세~초1 · 학습 &amp; 게임) v4.3</title>
+  <link rel="stylesheet" href="./styles.css?v=4.3" />
 </head>
 <body>
   <div class="app-shell">
@@ -101,6 +101,31 @@
         <button type="button" class="quick-chip" id="quickMul">✖️ 곱하기 (구구단)</button>
         <button type="button" class="quick-chip" id="quickDiv">➗ 나누기 연습</button>
         <button type="button" class="quick-chip" id="quickWordGame">🎮 단어 맞추기 게임</button>
+      </div>
+
+      <!-- 🎮 신나는 꼬룡이 게임 놀이터 (디펜스 · 마법 색칠 · 달리기 통합!) -->
+      <div class="games-hub-section">
+        <div class="games-hub-head">
+          <h3 id="gamesHubTitle">🎮 신나는 꼬룡이 게임 놀이터</h3>
+          <span class="games-hub-sub" id="gamesHubSub">공부하고 신나게 놀아요!</span>
+        </div>
+        <div class="games-hub-grid">
+          <button type="button" class="game-hub-card g-defense" data-game="defense">
+            <div class="gh-ic">🏰</div>
+            <strong id="gTitleDefense">마을 디펜스</strong>
+            <small id="gDescDefense">성 지키기 전략</small>
+          </button>
+          <button type="button" class="game-hub-card g-coloring" data-game="coloring">
+            <div class="gh-ic">🎨</div>
+            <strong id="gTitleColoring">마법 색칠놀이</strong>
+            <small id="gDescColoring">예쁘게 쓱쓱 색칠</small>
+          </button>
+          <button type="button" class="game-hub-card g-run" data-game="run">
+            <div class="gh-ic">🏃</div>
+            <strong id="gTitleRun">꼬룡이 달리기</strong>
+            <small id="gDescRun">점프! 코인 모으기</small>
+          </button>
+        </div>
       </div>
     </section>
 
@@ -255,6 +280,24 @@
         <div class="photo-choices-grid" id="wGameChoices"></div>
       </div>
     </section>
+
+    <!-- =================================================================== -->
+    <!-- 🎮 VIEW 6: 꼬룡이 게임 놀이터 (내장 풀스크린 뷰어 + ⬅️ 뒤로가기 100% 유지!) -->
+    <!-- =================================================================== -->
+    <section class="view-section hidden" id="viewGame">
+      <div class="game-player-bar">
+        <span class="gp-title" id="gamePlayerTitle">🏰 꼬룡이 마을 디펜스</span>
+        <div class="gp-actions">
+          <button type="button" class="gp-switch-btn" data-game="defense" title="디펜스">🏰</button>
+          <button type="button" class="gp-switch-btn" data-game="coloring" title="색칠놀이">🎨</button>
+          <button type="button" class="gp-switch-btn" data-game="run" title="달리기">🏃</button>
+          <a class="gp-ext-btn" id="gameExternalLink" href="#" target="_blank" rel="noopener">↗️ 크게</a>
+        </div>
+      </div>
+      <div class="game-frame-wrap">
+        <iframe id="gameIframe" class="game-iframe" src="about:blank" title="꼬룡이 게임" allow="autoplay; fullscreen"></iframe>
+      </div>
+    </section>
   </div>
 
   <!-- 🎉 별 5개 스티커 획득 & 3인방 동요 댄스 파티 모달 -->
@@ -293,9 +336,9 @@
 
   <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
 
-  <script src="./characters.js?v=4.2"></script>
-  <script src="./learning_data.js?v=4.2"></script>
-  <script src="./music_box.js?v=4.2"></script>
-  <script src="./app.js?v=4.2"></script>
+  <script src="./characters.js?v=4.3"></script>
+  <script src="./learning_data.js?v=4.3"></script>
+  <script src="./music_box.js?v=4.3"></script>
+  <script src="./app.js?v=4.3"></script>
 </body>
 </html>

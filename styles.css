@@ -320,6 +320,7 @@ html, body {
   justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
+  margin-bottom: 12px;
 }
 .quick-chip {
   border: 2px solid #e9d5ff;
@@ -331,6 +332,131 @@ html, body {
   border-radius: 999px;
   cursor: pointer;
   box-shadow: 0 4px 10px rgba(139, 92, 246, 0.1);
+}
+
+/* ── 🎮 신나는 꼬룡이 게임 놀이터 (대시보드 하단 섹션) ── */
+.games-hub-section {
+  background: rgba(255, 255, 255, 0.92);
+  border: 3px solid #bae6fd;
+  border-radius: 24px;
+  padding: 12px 12px 14px;
+  box-shadow: 0 10px 24px rgba(14, 165, 233, 0.12);
+}
+.games-hub-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.games-hub-head h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 900;
+  color: #0369a1;
+}
+.games-hub-sub {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #7c3aed;
+  background: #f5f3ff;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+.games-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+}
+.game-hub-card {
+  border: 3px solid transparent;
+  border-radius: 20px;
+  padding: 12px 8px;
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+  box-shadow: 0 8px 16px rgba(30, 41, 59, 0.12);
+  transition: transform 0.15s;
+}
+.game-hub-card:active { transform: scale(0.95); }
+.game-hub-card.g-defense { background: linear-gradient(135deg, #0284c7, #6366f1); border-color: #bae6fd; }
+.game-hub-card.g-coloring { background: linear-gradient(135deg, #ec4899, #f97316); border-color: #fbcfe8; }
+.game-hub-card.g-run { background: linear-gradient(135deg, #10b981, #eab308); border-color: #a7f3d0; }
+.game-hub-card .gh-ic { font-size: 2rem; line-height: 1.1; }
+.game-hub-card strong { font-size: 0.92rem; font-weight: 900; }
+.game-hub-card small { font-size: 0.72rem; font-weight: 700; opacity: 0.93; }
+
+/* ── 🎮 앱 내장 풀스크린 게임 뷰어 (#viewGame) ── */
+.game-player-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  background: #ffffff;
+  border: 2px solid #bae6fd;
+  border-radius: 16px;
+  padding: 6px 10px;
+  margin-bottom: 6px;
+}
+.gp-title {
+  font-size: 0.92rem;
+  font-weight: 900;
+  color: #0369a1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gp-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.gp-switch-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 2px solid #e0f2fe;
+  background: #f0f9ff;
+  font-size: 1rem;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.gp-switch-btn.active {
+  border-color: #ff5d9e;
+  background: #fff0f6;
+}
+.gp-ext-btn {
+  text-decoration: none;
+  border: 2px solid #ddd6fe;
+  background: #f5f3ff;
+  color: #6d28d9;
+  font-size: 0.74rem;
+  font-weight: 900;
+  padding: 5px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.game-frame-wrap {
+  width: 100%;
+  height: calc(100dvh - 122px);
+  min-height: 520px;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 3px solid #bae6fd;
+  background: #0f172a;
+  box-shadow: 0 12px 28px rgba(14, 165, 233, 0.16);
+}
+.game-iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
 }
 
 /* ── 숫자·연산 난이도 & 6개 모드 탭 ── */
@@ -1021,4 +1147,10 @@ html, body {
   .wf-langs { width: 100%; }
   .word-thumb-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .photo-choices-grid { gap: 7px; }
+  .games-hub-head h3 { font-size: 0.86rem; white-space: nowrap; }
+  .games-hub-sub { font-size: 0.66rem; padding: 3px 7px; white-space: nowrap; }
+  .games-hub-grid { gap: 6px; }
+  .game-hub-card { padding: 10px 4px; border-radius: 16px; }
+  .game-hub-card strong { font-size: 0.78rem; white-space: nowrap; }
+  .game-hub-card small { font-size: 0.64rem; }
 }

@@ -46,6 +46,28 @@
 
     // Pending callback after 5-star dance modal closes
     afterRewardCb: null,
+    activeGame: null,     // defense | coloring | run
+  };
+
+  const GAMES_CATALOG = {
+    defense: {
+      url: "https://freepark707-web.github.io/kkoryong-craft/",
+      ko: "🏰 꼬룡이 마을 디펜스",
+      en: "🏰 Village Defense",
+      vi: "🏰 Bảo Vệ Làng Khủng Long",
+    },
+    coloring: {
+      url: "https://freepark707-web.github.io/magic-coloring/",
+      ko: "🎨 마법 색칠놀이",
+      en: "🎨 Magic Coloring",
+      vi: "🎨 Tô Màu Phép Thuật",
+    },
+    run: {
+      url: "https://freepark707-web.github.io/kkoryong-run/",
+      ko: "🏃 꼬룡이 달리기",
+      en: "🏃 Kkoryong Run",
+      vi: "🏃 Khủng Long Chạy Nhảy",
+    },
   };
 
   const $ = (id) => document.getElementById(id);
@@ -428,6 +450,20 @@
     $("hubTitleWords").textContent = isEn ? "Animal Photos & Words" : isVi ? "Thẻ Ảnh Động Vật" : "동물사진 · 단어 게임";
     $("hubDescWords").textContent = isEn ? "16 Real Animal Photos · 3-Lang Game" : isVi ? "16 Ảnh Thật · Game 3 Ngôn Ngữ" : "실제 동물 사진 16종 · 한·영·베 맞추기";
 
+    if ($("gamesHubTitle")) $("gamesHubTitle").textContent = isEn ? "🎮 Kkoryong Game Playground" : isVi ? "🎮 Khu Trò Chơi Khủng Long" : "🎮 신나는 꼬룡이 게임 놀이터";
+    if ($("gamesHubSub")) $("gamesHubSub").textContent = isEn ? "Study & Play!" : isVi ? "Học xong chơi vui!" : "공부하고 신나게 놀아요!";
+    if ($("gTitleDefense")) $("gTitleDefense").textContent = isEn ? "Village Defense" : isVi ? "Thủ Thành" : "마을 디펜스";
+    if ($("gDescDefense")) $("gDescDefense").textContent = isEn ? "Protect the castle" : isVi ? "Bảo vệ làng" : "성 지키기 전략";
+    if ($("gTitleColoring")) $("gTitleColoring").textContent = isEn ? "Magic Coloring" : isVi ? "Tô Màu" : "마법 색칠놀이";
+    if ($("gDescColoring")) $("gDescColoring").textContent = isEn ? "Paint & draw" : isVi ? "Tô màu thật đẹp" : "예쁘게 쓱쓱 색칠";
+    if ($("gTitleRun")) $("gTitleRun").textContent = isEn ? "Kkoryong Run" : isVi ? "Chạy Nhảy" : "꼬룡이 달리기";
+    if ($("gDescRun")) $("gDescRun").textContent = isEn ? "Jump & collect coins" : isVi ? "Nhảy ăn xu" : "점프! 코인 모으기";
+    if ($("gameExternalLink")) $("gameExternalLink").textContent = isEn ? "↗️ Full" : isVi ? "↗️ Toàn màn" : "↗️ 크게";
+    if (state.activeGame && GAMES_CATALOG[state.activeGame] && $("gamePlayerTitle")) {
+      const g = GAMES_CATALOG[state.activeGame];
+      $("gamePlayerTitle").textContent = isEn ? g.en : isVi ? g.vi : g.ko;
+    }
+
     $("btnStage1").textContent = isEn ? "🐣 Lv.1 Pictures" : isVi ? "🐣 Bước 1 (Hình)" : "🐣 1단계 (그림)";
     $("btnStage2").textContent = isEn ? "🌼 Lv.2 Bigger" : isVi ? "🌼 Bước 2 (Mở rộng)" : "🌼 2단계 (확장)";
     $("btnStage3").textContent = isEn ? "👑 Lv.3 Numbers!" : isVi ? "👑 Bước 3 (Chỉ số!)" : "👑 3단계 (초1 숫자만!)";
@@ -479,11 +515,17 @@
       hangul: "viewHangul",
       alpha: "viewAlpha",
       words: "viewWords",
+      game: "viewGame",
     };
     Object.entries(map).forEach(([k, id]) => {
       const el = $(id);
       if (el) el.classList.toggle("hidden", k !== viewName);
     });
+    // 게임 화면을 벗어나면 iframe을 비워 백그라운드 게임 사운드/배터리 소모 차단!
+    if (viewName !== "game" && $("gameIframe") && $("gameIframe").src !== "about:blank") {
+      $("gameIframe").src = "about:blank";
+      state.activeGame = null;
+    }
     const isSub = viewName !== "home";
     document.body.classList.toggle("in-subview", isSub);
     if ($("btnBackHome")) $("btnBackHome").classList.toggle("hidden", !isSub);
@@ -1345,7 +1387,24 @@
         return;
       }
       const target = (ev.state && ev.state.view) || (location.hash || "").replace("#", "") || "home";
-      showView(["home", "math", "hangul", "alpha", "words"].includes(target) ? target : "home", true);
+      showView(["home", "math", "hangul", "alpha", "words", "game"].includes(target) ? target : "home", true);
+    });
+
+    // 🎮 꼬룡이 게임 놀이터 열기 (디펜스 · 색칠놀이 · 달리기)
+    function openGame(gameKey) {
+      const g = GAMES_CATALOG[gameKey];
+      if (!g) return;
+      state.activeGame = gameKey;
+      const isEn = state.lang === "en";
+      const isVi = state.lang === "vi";
+      if ($("gamePlayerTitle")) $("gamePlayerTitle").textContent = isEn ? g.en : isVi ? g.vi : g.ko;
+      if ($("gameExternalLink")) $("gameExternalLink").href = g.url;
+      document.querySelectorAll(".gp-switch-btn").forEach((b) => b.classList.toggle("active", b.dataset.game === gameKey));
+      showView("game");
+      if ($("gameIframe")) $("gameIframe").src = g.url;
+    }
+    document.querySelectorAll("[data-game]").forEach((btn) => {
+      btn.addEventListener("click", () => openGame(btn.dataset.game));
     });
     document.querySelectorAll("[data-goto]").forEach((btn) => {
       btn.addEventListener("click", () => showView(btn.dataset.goto));
