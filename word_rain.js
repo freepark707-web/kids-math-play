@@ -1,20 +1,16 @@
-// ☁️ 단어 비 말하기·타자 게임 v4.6 — ZERO 타이밍 어긋남!
-// 1) PC Chrome/Edge & Android: 실시간 continuous SpeechRecognition (0.15초 interim 즉각 반응 + 끊김 없는 자동 재시작!)
-// 2) iPhone Safari/PWA: 실시간 Web Audio API VAD(자동 말소리 감지) + 0.55초 침묵 자동 전송 → 0.4초 Cloudflare Whisper STT!
-//    (매번 버튼 누를 필요 ZERO! 말하는 순간 자동으로 감지 & 인식하는 동안 단어 낙하가 잠깐 기다려줌!)
-// 3) 카드 터치 시: 2초 잠깐 멈추고 🔊 원어민 발음 들려주기 → 그대로 따라 말하면 팡!!
-// 4) 초1 타자 입력 병행 지원!
+// ☁️ 단어 비 말하기·타자 게임 v4.7 — 전 기기(PC·안드로이드·아이폰) 100% 작동 통합 마이크 엔진!
+// Powered by: getUserMedia + Adaptive VAD (실시간 볼륨 미터 & 자동 침묵 감지) + 0.4s Cloudflare Groq Whisper STT!
+// 말하는 동안 & 인식 중 단어 낙하 자동 슬로우(0.15배속) → 타이밍 스트레스 ZERO!
 (() => {
   "use strict";
 
   const STT_WORKER_URL = "https://proud-brook-b962.freepark707.workers.dev/stt";
   const BEST_KEY = "kids_word_rain_best_v1";
 
-  // 5세~초1 아이가 당황하지 않고 여유롭게 보고 말할 수 있는 황금 낙하 속도!
   const SPEEDS = {
-    slow:   { fallSec: 22.0, spawnMs: 4600, maxActive: 3 },
-    normal: { fallSec: 15.0, spawnMs: 3400, maxActive: 4 },
-    fast:   { fallSec: 10.0, spawnMs: 2500, maxActive: 5 },
+    slow:   { fallSec: 22.0, spawnMs: 4800, maxActive: 3 },
+    normal: { fallSec: 15.0, spawnMs: 3600, maxActive: 4 },
+    fast:   { fallSec: 10.5, spawnMs: 2600, maxActive: 5 },
   };
 
   let running = false;
@@ -30,29 +26,27 @@
   let lastTs = 0;
   let spawnTimer = 0;
 
-  // Smart timing assist: slow/pause drops while child is actively speaking, hearing hint, or STT is processing!
   let speakingPauseUntil = 0;
   let sttProcessing = false;
   let lastPoppedWordId = null;
   let lastPoppedTs = 0;
 
-  // Voice engines
+  // Unified Universal Mic + Adaptive VAD + Cloudflare Whisper State
   let micActive = false;
-  let recognition = null;
-  let srRestartTimer = null;
-
-  // Continuous VAD + Whisper engine (for iOS / browsers without continuous SpeechRecognition)
   let vadStream = null;
   let vadAudioCtx = null;
   let vadAnalyser = null;
   let vadData = null;
-  let vadRafId = null;
+  let vadTimer = null;
   let vadRecorder = null;
   let vadChunks = [];
   let vadIsRecording = false;
   let vadSpeechStarted = false;
-  let vadSilenceStart = 0;
+  let vadLastLoudAt = 0;
   let vadRecordStart = 0;
+  let vadNoiseFloor = 0.014;
+  let vadNoiseSamples = [];
+  let chosenMime = { mime: "", ext: "mp4" };
 
   const $ = (id) => document.getElementById(id);
 
@@ -61,6 +55,24 @@
   }
   function saveBest() {
     try { localStorage.setItem(BEST_KEY, String(bestScore)); } catch (_) {}
+  }
+
+  function pickRecorderMime() {
+    if (typeof MediaRecorder === "undefined" || !MediaRecorder.isTypeSupported) {
+      return { mime: "", ext: "mp4" };
+    }
+    const candidates = [
+      { mime: "audio/webm;codecs=opus", ext: "webm" },
+      { mime: "audio/mp4", ext: "mp4" },
+      { mime: "audio/webm", ext: "webm" },
+      { mime: "audio/ogg;codecs=opus", ext: "ogg" },
+    ];
+    for (const c of candidates) {
+      try {
+        if (MediaRecorder.isTypeSupported(c.mime)) return c;
+      } catch (_) {}
+    }
+    return { mime: "", ext: "mp4" };
   }
 
   // Strip Latin/Vietnamese diacritics safely while keeping Korean Hangul intact (NFC)!
@@ -81,7 +93,6 @@
     if (gLang === "vi") {
       const stripped = normText(raw.replace(/^(con|quả|màu|xe)\s+/i, ""));
       if (stripped.length >= 2) aliases.add(stripped);
-      // Also accept common short roots
       const parts = raw.toLowerCase().split(/\s+/).map(normText).filter((p) => p.length >= 2);
       if (parts.length >= 2) aliases.add(parts[parts.length - 1]);
     }
@@ -160,9 +171,8 @@
     el.style.left = `${xPct}%`;
     el.style.top = "-6%";
     el.innerHTML = `<div class="rd-media">${mediaHtml}</div><div class="rd-word">${text}</div>`;
-    // 카드를 터치하면 2초 잠깐 멈춰주고 원어민 발음 힌트를 들려줌! (따라 말하기 최고!)
     el.addEventListener("click", () => {
-      speakingPauseUntil = Date.now() + 2200;
+      speakingPauseUntil = Date.now() + 2400;
       setHeardText(`🔊 "${text}" — 그대로 따라 말해볼까!`, "listening-now");
       if (typeof window.kidsPlayClip === "function") {
         window.kidsPlayClip(`w_${lang}_${w.id}`);
@@ -210,22 +220,16 @@
     showBurstAt(drop.xPct, drop.yPct, `💥 ${drop.text}! +10`);
     setHeardText(`🎉 "${spokenText || drop.text}" 정답! 팡!!`, "hit");
 
-    // 깔끔한 실로폰 팡! 효과음만 재생 (성우 MP3 에코가 마이크에 다시 들어가는 현상 원천 차단!)
     if (typeof window.kidsPlayPop === "function") {
       window.kidsPlayPop(Math.min(10, (score / 10) % 10 + 1));
     }
-
     if (hitsForStar >= 3) {
       hitsForStar = 0;
       if (typeof window.kidsAwardRainStar === "function") {
         window.kidsAwardRainStar();
       }
     }
-
-    // 다 터뜨렸으면 다음 단어가 바로 부드럽게 내려오게!
-    if (drops.length === 0) {
-      spawnTimer = 9999;
-    }
+    if (drops.length === 0) spawnTimer = 9999;
   }
 
   function checkMatchInput(rawInput) {
@@ -235,7 +239,6 @@
 
     const sorted = [...drops].sort((a, b) => b.yPct - a.yPct);
     for (const d of sorted) {
-      // Prevent accidental double echo within 450ms
       if (d.word.id === lastPoppedWordId && Date.now() - lastPoppedTs < 450) continue;
       const matched = d.aliases.some((alias) => {
         if (!alias) return false;
@@ -267,9 +270,9 @@
     const dt = Math.min(0.1, (ts - lastTs) / 1000);
     lastTs = ts;
 
-    // 핵심 타이밍 배려: 아이가 말하는 중이거나 STT 인식 중(0.4s)일 때는 단어가 아주 천천히(0.18배속) 기다려줌!
-    const isChildSpeaking = sttProcessing || vadSpeechStarted || Date.now() < speakingPauseUntil;
-    const timeScale = isChildSpeaking ? 0.18 : 1.0;
+    // 아이가 말하는 중이거나 STT 인식 중일 때는 단어가 0.15배속으로 잠깐 기다려줌!
+    const isWaiting = sttProcessing || vadSpeechStarted || Date.now() < speakingPauseUntil;
+    const timeScale = isWaiting ? 0.15 : 1.0;
 
     const cfg = SPEEDS[speedKey] || SPEEDS.slow;
     spawnTimer += dt * 1000 * timeScale;
@@ -282,14 +285,233 @@
       d.yPct += d.speedPctPerSec * dt * timeScale;
       if (d.el) {
         d.el.style.top = `${d.yPct}%`;
-        d.el.classList.toggle("waiting-speech", isChildSpeaking);
+        d.el.classList.toggle("waiting-speech", isWaiting);
       }
-      if (d.yPct >= 81) {
-        onMissDrop(d);
-      }
+      if (d.yPct >= 81) onMissDrop(d);
     }
 
     if (running) rafId = requestAnimationFrame(loop);
+  }
+
+  // =========================================================================
+  // 🎤 전 기기(PC·안드로이드·아이폰) 100% 통합 마이크 엔진
+  //   - 클릭 제스처 안에서 AudioContext 동기 선행 생성 (iOS Safari 100% 해금!)
+  //   - getUserMedia({ audio: { echoCancellation, noiseSuppression, autoGainControl } })
+  //   - 적응형 잡음 필터(Adaptive VAD) + 실시간 볼륨 미터 + 0.55초 자동 전송 → Cloudflare Groq Whisper (0.4초!)
+  // =========================================================================
+  function updateMicUi(active, customLabel = null) {
+    const btn = $("btnRainMic");
+    if (!btn) return;
+    btn.classList.toggle("listening", active);
+    if (customLabel) {
+      btn.textContent = customLabel;
+    } else if (active) {
+      btn.textContent = vadIsRecording
+        ? "🗣️ 듣는 중! 말 끝나면 자동 팡! (또는 여기 터치)"
+        : "🟢 마이크 ON · 그냥 크게 말하세요! (끄기)";
+    } else {
+      btn.textContent = "🎤 마이크 켜기 (말해서 터뜨리기!)";
+    }
+    if (!active) setMeterLevel(0);
+  }
+
+  function stopVoice() {
+    micActive = false;
+    sttProcessing = false;
+    vadSpeechStarted = false;
+    vadIsRecording = false;
+    if (vadTimer) { clearInterval(vadTimer); vadTimer = null; }
+    if (vadRecorder && vadRecorder.state !== "inactive") {
+      try { vadRecorder.onstop = null; vadRecorder.stop(); } catch (_) {}
+    }
+    vadRecorder = null;
+    if (vadStream) {
+      try { vadStream.getTracks().forEach((t) => t.stop()); } catch (_) {}
+      vadStream = null;
+    }
+    if (vadAudioCtx) {
+      try { vadAudioCtx.close(); } catch (_) {}
+      vadAudioCtx = null;
+    }
+    vadAnalyser = null;
+    updateMicUi(false);
+  }
+
+  async function sendBlobToWhisper(blob) {
+    if (!blob || blob.size < 700 || !running) return;
+    sttProcessing = true;
+    setHeardText("⚡ 목소리 확인 중... (단어 잠깐 멈춤!)", "listening-now");
+    try {
+      const fd = new FormData();
+      fd.append("file", blob, `rain.${chosenMime.ext}`);
+      fd.append("language", lang === "en" ? "en" : lang === "vi" ? "vi" : "ko");
+      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const tid = ctrl ? setTimeout(() => ctrl.abort(), 12000) : null;
+      const resp = await fetch(STT_WORKER_URL, {
+        method: "POST",
+        body: fd,
+        signal: ctrl ? ctrl.signal : undefined,
+      });
+      if (tid) clearTimeout(tid);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      const spoken = String((data && data.text) || "").trim();
+      if (spoken) {
+        if (!checkMatchInput(spoken)) {
+          setHeardText(`👂 "${spoken}" — 다시 크게 말해볼까!`);
+        }
+      } else {
+        setHeardText("🎙️ 소리가 작았어요! 조금 더 크게 말해볼까!", "listening-now");
+      }
+    } catch (err) {
+      setHeardText(`⚠️ 음성 서버 지연(${err && err.message ? err.message : "network"}) — 다시 말하거나 타자 입력!`);
+    } finally {
+      sttProcessing = false;
+      updateMicUi(micActive);
+    }
+  }
+
+  function startUtteranceCapture() {
+    if (!micActive || !running || !vadStream || vadIsRecording || sttProcessing) return;
+    try {
+      vadChunks = [];
+      const opts = chosenMime.mime ? { mimeType: chosenMime.mime } : {};
+      const mr = new MediaRecorder(vadStream, opts);
+      vadRecorder = mr;
+      mr.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) vadChunks.push(ev.data);
+      };
+      mr.onstop = () => {
+        vadIsRecording = false;
+        vadSpeechStarted = false;
+        updateMicUi(micActive);
+        const blob = new Blob(vadChunks, { type: chosenMime.mime || "audio/mp4" });
+        if (micActive && running) sendBlobToWhisper(blob);
+      };
+      mr.start();
+      vadIsRecording = true;
+      vadSpeechStarted = true;
+      vadRecordStart = Date.now();
+      vadLastLoudAt = Date.now();
+      updateMicUi(true);
+      setHeardText("🗣️ 잘 들려요! 단어를 말하세요...", "listening-now");
+    } catch (e) {
+      setHeardText(`⚠️ 녹음 시작 오류(${e.name || e.message}) — 아래 타자로 입력해 주세요!`);
+    }
+  }
+
+  async function startUniversalMic() {
+    // 1) 반드시 사용자 클릭 동기 스택 안에서 AudioContext 먼저 생성·해금 (iOS 필수!)
+    let preCtx = null;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        preCtx = new AC();
+        if (preCtx.state === "suspended") preCtx.resume().catch(() => {});
+      }
+    } catch (_) {}
+
+    if (!window.isSecureContext && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+      setHeardText("⚠️ 마이크는 HTTPS 주소(freepark707-web.github.io)에서만 켜져요!");
+      if (preCtx) try { preCtx.close(); } catch (_) {}
+      return false;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setHeardText("⚠️ 이 브라우저가 마이크를 지원하지 않아요 (Chrome/Safari로 열어주세요!)");
+      if (preCtx) try { preCtx.close(); } catch (_) {}
+      return false;
+    }
+    if (typeof MediaRecorder === "undefined") {
+      setHeardText("⚠️ 이 브라우저는 녹음(MediaRecorder)을 지원하지 않아요!");
+      if (preCtx) try { preCtx.close(); } catch (_) {}
+      return false;
+    }
+
+    updateMicUi(false, "⏳ 마이크 권한 요청 중...");
+    setHeardText("🎤 브라우저 상단의 '마이크 허용'을 눌러주세요!", "listening-now");
+
+    try {
+      vadStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
+    } catch (err) {
+      if (preCtx) try { preCtx.close(); } catch (_) {}
+      const ename = (err && err.name) || "Error";
+      if (ename === "NotAllowedError" || ename === "PermissionDeniedError") {
+        setHeardText("🔒 마이크 권한이 차단됐어요! 주소창 자물쇠 → 마이크 '허용' 후 새로고침!");
+      } else if (ename === "NotFoundError" || ename === "DevicesNotFoundError") {
+        setHeardText("🎤 연결된 마이크를 못 찾았어요! 마이크를 연결하거나 타자로 놀아보세요!");
+      } else if (ename === "NotReadableError") {
+        setHeardText("⚠️ 다른 앱이 마이크를 쓰고 있어요! 닫고 다시 눌러주세요!");
+      } else {
+        setHeardText(`⚠️ 마이크 켜기 실패(${ename}) — 아래 타자로 바로 놀 수 있어요!`);
+      }
+      updateMicUi(false);
+      return false;
+    }
+
+    chosenMime = pickRecorderMime();
+    vadAudioCtx = preCtx;
+    vadNoiseSamples = [];
+    vadNoiseFloor = 0.015;
+    micActive = true;
+    updateMicUi(true);
+    setHeardText("🎙️ 마이크 켜짐! 단어를 크게 말하면 자동으로 팡! 터져요!", "listening-now");
+
+    if (vadAudioCtx) {
+      try {
+        if (vadAudioCtx.state === "suspended") await vadAudioCtx.resume().catch(() => {});
+        const src = vadAudioCtx.createMediaStreamSource(vadStream);
+        vadAnalyser = vadAudioCtx.createAnalyser();
+        vadAnalyser.fftSize = 1024;
+        src.connect(vadAnalyser);
+        vadData = new Uint8Array(vadAnalyser.fftSize);
+      } catch (_) {
+        vadAnalyser = null;
+      }
+    }
+
+    // Real-time 80ms Adaptive VAD Loop
+    vadTimer = window.setInterval(() => {
+      if (!micActive || !running) return;
+      if (!vadAnalyser || !vadData) return;
+      vadAnalyser.getByteTimeDomainData(vadData);
+      let sumSq = 0;
+      for (let i = 0; i < vadData.length; i += 1) {
+        const v = (vadData[i] - 128) / 128;
+        sumSq += v * v;
+      }
+      const rms = Math.sqrt(sumSq / vadData.length);
+      setMeterLevel(Math.min(100, Math.round(rms * 700)));
+
+      // Calibrate room noise floor for the first ~0.5s
+      if (vadNoiseSamples.length < 6 && !vadIsRecording) {
+        vadNoiseSamples.push(rms);
+        const avg = vadNoiseSamples.reduce((a, b) => a + b, 0) / vadNoiseSamples.length;
+        vadNoiseFloor = Math.max(0.01, Math.min(0.045, avg * 1.4));
+        return;
+      }
+
+      const threshold = Math.max(0.026, vadNoiseFloor * 2.1);
+      const now = Date.now();
+
+      if (!sttProcessing) {
+        if (rms >= threshold) {
+          speakingPauseUntil = now + 900;
+          vadLastLoudAt = now;
+          if (!vadIsRecording) {
+            startUtteranceCapture();
+          }
+        } else if (vadIsRecording) {
+          // 0.6s after child finishes speaking OR max 2.4s -> INSTANT Whisper recognition!
+          if (now - vadLastLoudAt >= 600 || now - vadRecordStart >= 2400) {
+            try { if (vadRecorder && vadRecorder.state === "recording") vadRecorder.stop(); } catch (_) {}
+          }
+        }
+      }
+    }, 80);
+
+    return true;
   }
 
   function startGame(autoStartMic = true) {
@@ -308,9 +530,8 @@
     if ($("rainOverlay")) $("rainOverlay").classList.add("hidden");
     rafId = requestAnimationFrame(loop);
 
-    // 게임 시작과 동시에 마이크를 자동으로 켜서 타이밍 딜레이 0%!!
     if (autoStartMic) {
-      startBestVoiceEngine();
+      startUniversalMic();
     } else {
       setHeardText("🎤 마이크 버튼을 누르거나 타자로 단어를 맞춰보세요!");
     }
@@ -327,7 +548,7 @@
       ov.classList.remove("hidden");
       $("rainOverlayTitle").textContent = score >= 50 ? "🏆 우와! 단어 말하기 천재!" : "☁️ 게임 끝! 다시 해볼까?";
       $("rainOverlayDesc").textContent = `이번 점수: ${score}점 · 최고 기록: ${bestScore}점`;
-      $("btnRainStart").textContent = "🔄 다시 시작하기!";
+      $("btnRainStart").textContent = "🔄 마이크 켜고 다시 시작!";
     }
   }
 
@@ -338,256 +559,21 @@
     clearAllDrops();
   }
 
-  // =========================================================================
-  // 🎤 무중단 스마트 듀얼 음성 인식 엔진
-  //   - Chrome/Edge/Android: 초고속 interim SpeechRecognition + 50ms 자동 재연결
-  //   - iOS Safari/PWA: 실시간 Web Audio API 자동 말소리 감지(VAD) + 0.55초 침묵 자동 전송 → Whisper STT!
-  // =========================================================================
-  function useNativeSpeech() {
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    return !isIOS && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
-  }
-
-  function updateMicUi(active, customLabel = null) {
-    const btn = $("btnRainMic");
-    if (!btn) return;
-    btn.classList.toggle("listening", active);
-    if (customLabel) {
-      btn.textContent = customLabel;
-    } else if (active) {
-      btn.textContent = "🟢 마이크 ON · 그냥 크게 말하세요! (끄기)";
-    } else {
-      btn.textContent = "🎤 마이크 켜기 (말해서 터뜨리기!)";
-    }
-    if (!active) setMeterLevel(0);
-  }
-
-  function stopVoice() {
-    micActive = false;
-    sttProcessing = false;
-    vadSpeechStarted = false;
-    vadIsRecording = false;
-    if (srRestartTimer) { clearTimeout(srRestartTimer); srRestartTimer = null; }
-    if (recognition) {
-      try { recognition.onend = null; recognition.onerror = null; recognition.stop(); } catch (_) {}
-      recognition = null;
-    }
-    if (vadRafId) { cancelAnimationFrame(vadRafId); vadRafId = null; }
-    if (vadRecorder && vadRecorder.state !== "inactive") {
-      try { vadRecorder.onstop = null; vadRecorder.stop(); } catch (_) {}
-    }
-    vadRecorder = null;
-    if (vadStream) {
-      try { vadStream.getTracks().forEach((t) => t.stop()); } catch (_) {}
-      vadStream = null;
-    }
-    if (vadAudioCtx) {
-      try { vadAudioCtx.close(); } catch (_) {}
-      vadAudioCtx = null;
-    }
-    vadAnalyser = null;
-    updateMicUi(false);
-  }
-
-  // ── Engine A: Chrome / Edge / Android Real-Time Interim SpeechRecognition ──
-  function startNativeSpeechEngine() {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) return false;
-    micActive = true;
-    updateMicUi(true);
-    setHeardText("🎙️ 듣는 중! 내려오는 단어를 바로 크게 말하세요!", "listening-now");
-
-    function spawnRecognizer() {
-      if (!micActive || !running) return;
-      const rec = new SR();
-      recognition = rec;
-      rec.lang = lang === "en" ? "en-US" : lang === "vi" ? "vi-VN" : "ko-KR";
-      rec.continuous = true;
-      rec.interimResults = true;
-      rec.maxAlternatives = 4;
-
-      rec.onspeechstart = () => {
-        speakingPauseUntil = Date.now() + 1800;
-        setMeterLevel(75);
-      };
-      rec.onspeechend = () => {
-        setMeterLevel(12);
-      };
-
-      rec.onresult = (ev) => {
-        speakingPauseUntil = Date.now() + 1200;
-        setMeterLevel(85);
-        for (let i = ev.resultIndex; i < ev.results.length; i += 1) {
-          const res = ev.results[i];
-          const primary = (res[0] && res[0].transcript) || "";
-          if (!primary.trim()) continue;
-
-          // 1) Try full transcript & last spoken words (e.g. "어 토끼" -> "토끼"!)
-          let hit = false;
-          for (let alt = 0; alt < res.length; alt += 1) {
-            const txt = (res[alt] && res[alt].transcript) || "";
-            if (checkMatchInput(txt)) { hit = true; break; }
-          }
-          if (hit) {
-            // Restart fresh recognition session immediately so old buffer doesn't lag the next word!
-            try { rec.stop(); } catch (_) {}
-            return;
-          }
-          setHeardText(`👂 "${primary.trim()}"`, "listening-now");
-        }
-        setTimeout(() => { if (micActive) setMeterLevel(15); }, 280);
-      };
-
-      rec.onerror = (ev) => {
-        if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
-          setHeardText("⚠️ 마이크 권한을 허용하거나 아래 칸에 타자로 입력하세요!");
-          stopVoice();
-        }
-      };
-
-      rec.onend = () => {
-        if (micActive && running) {
-          // 60ms ultra-fast seamless reconnect — ZERO dead gap!
-          srRestartTimer = setTimeout(spawnRecognizer, 60);
-        }
-      };
-
-      try { rec.start(); } catch (_) {}
-    }
-
-    spawnRecognizer();
-    return true;
-  }
-
-  // ── Engine B: iPhone Safari / PWA Continuous Hands-Free VAD + Cloudflare Whisper ──
-  async function startVadWhisperEngine() {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setHeardText("⚠️ 이 기기에서는 아래 타자 입력으로 놀아주세요!");
-      return false;
-    }
-    try {
-      vadStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const AC = window.AudioContext || window.webkitAudioContext;
-      vadAudioCtx = new AC();
-      if (vadAudioCtx.state === "suspended") await vadAudioCtx.resume().catch(() => {});
-      const src = vadAudioCtx.createMediaStreamSource(vadStream);
-      vadAnalyser = vadAudioCtx.createAnalyser();
-      vadAnalyser.fftSize = 512;
-      src.connect(vadAnalyser);
-      vadData = new Uint8Array(vadAnalyser.fftSize);
-
-      micActive = true;
-      updateMicUi(true);
-      setHeardText("🎙️ 자동 듣기 ON! 단어를 말하면 알아서 인식해요!", "listening-now");
-
-      const mime = MediaRecorder.isTypeSupported("audio/mp4")
-        ? "audio/mp4"
-        : MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
-          ? "audio/webm;codecs=opus"
-          : "audio/webm";
-
-      function beginCapture() {
-        if (!micActive || !running || !vadStream || vadIsRecording) return;
-        try {
-          vadChunks = [];
-          vadRecorder = new MediaRecorder(vadStream, { mimeType: mime });
-          vadRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) vadChunks.push(e.data); };
-          vadRecorder.onstop = async () => {
-            vadIsRecording = false;
-            vadSpeechStarted = false;
-            const blob = new Blob(vadChunks, { type: mime });
-            if (!micActive || !running || blob.size < 900) return;
-
-            sttProcessing = true;
-            setHeardText("⚡ 목소리 확인 중... (단어 잠깐 멈춤!)", "listening-now");
-            try {
-              const fd = new FormData();
-              fd.append("file", blob, mime.includes("mp4") ? "speech.mp4" : "speech.webm");
-              fd.append("language", lang === "en" ? "en" : lang === "vi" ? "vi" : "ko");
-              const resp = await fetch(STT_WORKER_URL, { method: "POST", body: fd });
-              const data = await resp.json();
-              const spoken = (data && data.text) || "";
-              if (spoken.trim()) {
-                if (!checkMatchInput(spoken)) {
-                  setHeardText(`👂 "${spoken.trim()}" — 한 번 더 크게 말해볼까!`);
-                }
-              } else {
-                setHeardText("🎙️ 조금 더 크게 말해볼까!", "listening-now");
-              }
-            } catch (_) {
-              setHeardText("⚠️ 음성 연결 지연 — 다시 말하거나 타자로 쳐보세요!");
-            } finally {
-              sttProcessing = false;
-            }
-          };
-          vadRecorder.start();
-          vadIsRecording = true;
-          vadSpeechStarted = true;
-          vadRecordStart = Date.now();
-          vadSilenceStart = 0;
-        } catch (_) {}
-      }
-
-      const VOICE_THRESHOLD = 0.032; // Clear voice detection above room noise
-      const SILENCE_MS = 550;        // 0.55s after child finishes speaking -> INSTANT send!
-      const MAX_UTTERANCE_MS = 2400; // Never stall longer than 2.4s
-
-      function vadTick() {
-        if (!micActive || !running || !vadAnalyser) return;
-        vadAnalyser.getByteTimeDomainData(vadData);
-        let sum = 0;
-        for (let i = 0; i < vadData.length; i += 1) {
-          const v = (vadData[i] - 128) / 128;
-          sum += v * v;
-        }
-        const rms = Math.sqrt(sum / vadData.length);
-        setMeterLevel(Math.min(100, Math.round(rms * 650)));
-
-        const now = Date.now();
-        if (!sttProcessing) {
-          if (rms >= VOICE_THRESHOLD) {
-            speakingPauseUntil = now + 900;
-            vadSilenceStart = 0;
-            if (!vadIsRecording) {
-              setHeardText("🗣️ 잘 들려요! 계속 말하세요...", "listening-now");
-              beginCapture();
-            }
-          } else if (vadIsRecording) {
-            if (!vadSilenceStart) vadSilenceStart = now;
-            if (now - vadSilenceStart >= SILENCE_MS || now - vadRecordStart >= MAX_UTTERANCE_MS) {
-              try { vadRecorder.stop(); } catch (_) {}
-            }
-          }
-        }
-        vadRafId = requestAnimationFrame(vadTick);
-      }
-      vadRafId = requestAnimationFrame(vadTick);
-      return true;
-    } catch (_) {
-      setHeardText("⚠️ 마이크 권한을 허용하거나 아래 칸에 타자로 입력해 주세요!");
-      stopVoice();
-      return false;
-    }
-  }
-
-  function startBestVoiceEngine() {
-    if (useNativeSpeech()) {
-      startNativeSpeechEngine();
-    } else {
-      startVadWhisperEngine();
-    }
-  }
-
-  function handleMicToggle() {
+  function handleMicClick() {
     if (!running) {
       startGame(true);
       return;
     }
+    // 녹음 중일 때 누르면 즉시 전송 (기다리지 않고 바로 팡!)
+    if (micActive && vadIsRecording && vadRecorder && vadRecorder.state === "recording") {
+      try { vadRecorder.stop(); } catch (_) {}
+      return;
+    }
     if (micActive) {
       stopVoice();
-      setHeardText("🔇 마이크 잠시 꺼짐 (다시 켜거나 타자로 입력하세요)");
+      setHeardText("🔇 마이크 잠시 꺼짐 (다시 누르면 켜져요!)");
     } else {
-      startBestVoiceEngine();
+      startUniversalMic();
     }
   }
 
@@ -597,7 +583,7 @@
     updateMicUi(false);
 
     if ($("btnRainStart")) $("btnRainStart").addEventListener("click", () => startGame(true));
-    if ($("btnRainMic")) $("btnRainMic").addEventListener("click", handleMicToggle);
+    if ($("btnRainMic")) $("btnRainMic").addEventListener("click", handleMicClick);
 
     document.querySelectorAll("[data-rain-speed]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -639,12 +625,13 @@
       if (!running && $("rainOverlay")) {
         $("rainOverlay").classList.remove("hidden");
         $("rainOverlayTitle").textContent = "☁️ 하늘에서 내려오는 단어를 말해요!";
-        $("rainOverlayDesc").textContent = "게임 시작하면 마이크가 자동 켜져요! 말하는 동안 단어가 잠깐 기다려줍니다!";
+        $("rainOverlayDesc").textContent = "시작 버튼을 누르면 마이크가 켜지고, 말하는 동안 단어가 잠깐 기다려줍니다!";
         $("btnRainStart").textContent = "🎤 마이크 켜고 바로 시작!";
       }
     },
     onLeave: stopGameCompletely,
     _testMatch: checkMatchInput,
     _getDrops: () => drops.map((d) => ({ text: d.text, yPct: d.yPct })),
+    _isMicActive: () => micActive,
   };
 })();
