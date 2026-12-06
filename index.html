@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#ff5d9e" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="반짝 키즈 아카데미" />
-  <title>🎀 반짝 키즈 아카데미 (5세~초1 · 한·영·베) v4.0</title>
-  <link rel="stylesheet" href="./styles.css?v=4.0" />
+  <title>🎀 반짝 키즈 아카데미 (5세~초1 · 한·영·베) v4.1</title>
+  <link rel="stylesheet" href="./styles.css?v=4.1" />
 </head>
 <body>
   <div class="app-shell">
@@ -20,10 +20,16 @@
           <h1 id="appTitle">반짝 아카데미</h1>
         </div>
         <div class="lang-pills" role="group" aria-label="Language">
-          <button type="button" class="pill-btn active" data-lang="ko">🇰🇷 한</button>
-          <button type="button" class="pill-btn" data-lang="en">🇺🇸 EN</button>
-          <button type="button" class="pill-btn" data-lang="vi">🇻🇳 Việt</button>
-          <button type="button" class="pill-btn" data-lang="all">🌍 3국어</button>
+          <button type="button" class="pill-btn active" data-lang="ko" title="한국어">
+            <span class="flag-slot" data-flag="ko"></span><span>한</span>
+          </button>
+          <button type="button" class="pill-btn" data-lang="en" title="English">
+            <span class="flag-slot" data-flag="en"></span><span>EN</span>
+          </button>
+          <button type="button" class="pill-btn" data-lang="vi" title="Tiếng Việt">
+            <span class="flag-slot" data-flag="vi"></span><span>Việt</span>
+          </button>
+          <button type="button" class="pill-btn" data-lang="all" title="3개국어">🌍</button>
         </div>
         <button type="button" class="sticker-pill" id="btnOpenStickers" title="내 스티커방">
           <span>🎁</span><strong id="stickerCountText">0</strong>
@@ -60,7 +66,7 @@
         </button>
 
         <button type="button" class="hub-card hub-hangul" data-goto="hangul">
-          <div class="hub-badge">🇰🇷 ㄱ~ㅎ</div>
+          <div class="hub-badge"><span class="flag-slot" data-flag="ko"></span> ㄱ~ㅎ</div>
           <div class="hub-icon">가</div>
           <h3 id="hubTitleHangul">한글 자음 · 모음</h3>
           <p id="hubDescHangul">자음 14 · 모음 10 · 소리 퀴즈</p>
@@ -68,7 +74,7 @@
         </button>
 
         <button type="button" class="hub-card hub-alpha" data-goto="alpha">
-          <div class="hub-badge">🇺🇸 A~Z</div>
+          <div class="hub-badge"><span class="flag-slot" data-flag="en"></span> A~Z</div>
           <div class="hub-icon">ABC</div>
           <h3 id="hubTitleAlpha">영어 알파벳 파닉스</h3>
           <p id="hubDescAlpha">A~Z 원어민 발음 · 동물 단어 · 퀴즈</p>
@@ -80,7 +86,11 @@
           <div class="hub-icon">🦁</div>
           <h3 id="hubTitleWords">동물사진 · 단어 게임</h3>
           <p id="hubDescWords">실제 동물 사진 16종 · 한·영·베 맞추기</p>
-          <div class="hub-tags"><span>🇰🇷</span><span>🇺🇸</span><span>🇻🇳</span></div>
+          <div class="hub-tags">
+            <span><span class="flag-slot" data-flag="ko"></span></span>
+            <span><span class="flag-slot" data-flag="en"></span></span>
+            <span><span class="flag-slot" data-flag="vi"></span></span>
+          </div>
         </button>
       </div>
 
@@ -221,12 +231,12 @@
         <div class="word-thumb-grid" id="wordThumbGrid"></div>
       </div>
 
-      <!-- 단어 맞추기 게임 (한국어 / 영어 / 베트남어 선택!) -->
+      <!-- 단어 맞추기 게임 (한국어 / 영어 / 베트남어 실제 국기 선택!) -->
       <div class="play-card hidden" id="wordGameWrap">
         <div class="game-lang-row">
-          <button type="button" class="glang-btn active" data-glang="ko">🇰🇷 한국어 맞추기</button>
-          <button type="button" class="glang-btn" data-glang="en">🇺🇸 영어 맞추기</button>
-          <button type="button" class="glang-btn" data-glang="vi">🇻🇳 베트남어 맞추기</button>
+          <button type="button" class="glang-btn active" data-glang="ko"><span class="flag-slot" data-flag="ko"></span> 한국어</button>
+          <button type="button" class="glang-btn" data-glang="en"><span class="flag-slot" data-flag="en"></span> 영어</button>
+          <button type="button" class="glang-btn" data-glang="vi"><span class="flag-slot" data-flag="vi"></span> 베트남어</button>
         </div>
         <div class="card-top-strip">
           <div class="prompt-inline">
@@ -281,9 +291,9 @@
 
   <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
 
-  <script src="./characters.js?v=4.0"></script>
-  <script src="./learning_data.js?v=4.0"></script>
-  <script src="./music_box.js?v=4.0"></script>
-  <script src="./app.js?v=4.0"></script>
+  <script src="./characters.js?v=4.1"></script>
+  <script src="./learning_data.js?v=4.1"></script>
+  <script src="./music_box.js?v=4.1"></script>
+  <script src="./app.js?v=4.1"></script>
 </body>
 </html>

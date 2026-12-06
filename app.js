@@ -50,6 +50,57 @@
 
   const $ = (id) => document.getElementById(id);
 
+  // ── 실제 풀컬러 나라 국기 SVG (대한민국 태극기 · 미국 성조기 · 베트남 금성홍기) ──
+  // Windows/Android/iPhone 어디서나 알파벳 'KR/US/VN' 대신 100% 선명한 진짜 국기 그림으로 표시!
+  const FLAGS_SVG = {
+    ko: `<svg viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg">
+      <rect width="36" height="24" fill="#ffffff"/>
+      <g transform="translate(18 12) rotate(-33)">
+        <path d="M-6,0 A6,6 0 0,1 6,0 Z" fill="#cd2e3a"/>
+        <path d="M-6,0 A6,6 0 0,0 6,0 Z" fill="#0047a0"/>
+        <circle cx="-3" cy="0" r="3" fill="#cd2e3a"/>
+        <circle cx="3" cy="0" r="3" fill="#0047a0"/>
+      </g>
+      <g stroke="#111111" stroke-width="1.35">
+        <g transform="translate(7.5 6) rotate(-34)"><line x1="-3.2" y1="-2" x2="3.2" y2="-2"/><line x1="-3.2" y1="0" x2="3.2" y2="0"/><line x1="-3.2" y1="2" x2="3.2" y2="2"/></g>
+        <g transform="translate(28.5 6) rotate(34)"><line x1="-3.2" y1="-2" x2="-0.5" y2="-2"/><line x1="0.5" y1="-2" x2="3.2" y2="-2"/><line x1="-3.2" y1="0" x2="3.2" y2="0"/><line x1="-3.2" y1="2" x2="-0.5" y2="2"/><line x1="0.5" y1="2" x2="3.2" y2="2"/></g>
+        <g transform="translate(7.5 18) rotate(34)"><line x1="-3.2" y1="-2" x2="3.2" y2="-2"/><line x1="-3.2" y1="0" x2="-0.5" y2="0"/><line x1="0.5" y1="0" x2="3.2" y2="0"/><line x1="-3.2" y1="2" x2="3.2" y2="2"/></g>
+        <g transform="translate(28.5 18) rotate(-34)"><line x1="-3.2" y1="-2" x2="-0.5" y2="-2"/><line x1="0.5" y1="-2" x2="3.2" y2="-2"/><line x1="-3.2" y1="0" x2="-0.5" y2="0"/><line x1="0.5" y1="0" x2="3.2" y2="0"/><line x1="-3.2" y1="2" x2="-0.5" y2="2"/><line x1="0.5" y1="2" x2="3.2" y2="2"/></g>
+      </g>
+    </svg>`,
+    en: `<svg viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg">
+      <rect width="36" height="24" fill="#ffffff"/>
+      <rect y="0" width="36" height="2.4" fill="#d92128"/>
+      <rect y="4.8" width="36" height="2.4" fill="#d92128"/>
+      <rect y="9.6" width="36" height="2.4" fill="#d92128"/>
+      <rect y="14.4" width="36" height="2.4" fill="#d92128"/>
+      <rect y="19.2" width="36" height="2.4" fill="#d92128"/>
+      <rect y="22.2" width="36" height="1.8" fill="#d92128"/>
+      <rect width="16" height="13" fill="#1b3c88"/>
+      <g fill="#ffffff">
+        <circle cx="3" cy="2.6" r="0.9"/><circle cx="6.5" cy="2.6" r="0.9"/><circle cx="10" cy="2.6" r="0.9"/><circle cx="13.5" cy="2.6" r="0.9"/>
+        <circle cx="4.7" cy="5.4" r="0.9"/><circle cx="8.2" cy="5.4" r="0.9"/><circle cx="11.7" cy="5.4" r="0.9"/>
+        <circle cx="3" cy="8.2" r="0.9"/><circle cx="6.5" cy="8.2" r="0.9"/><circle cx="10" cy="8.2" r="0.9"/><circle cx="13.5" cy="8.2" r="0.9"/>
+        <circle cx="4.7" cy="10.8" r="0.9"/><circle cx="8.2" cy="10.8" r="0.9"/><circle cx="11.7" cy="10.8" r="0.9"/>
+      </g>
+    </svg>`,
+    vi: `<svg viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg">
+      <rect width="36" height="24" fill="#da251d"/>
+      <polygon points="18,4.2 20.1,10.5 26.8,10.5 21.4,14.4 23.4,20.7 18,16.8 12.6,20.7 14.6,14.4 9.2,10.5 15.9,10.5" fill="#ffcd00"/>
+    </svg>`,
+  };
+
+  function flagHtml(code, size = "") {
+    return `<span class="flag-ic ${size}">${FLAGS_SVG[code] || ""}</span>`;
+  }
+
+  function hydrateStaticFlags() {
+    document.querySelectorAll(".flag-slot[data-flag]").forEach((el) => {
+      const code = el.dataset.flag;
+      if (FLAGS_SVG[code]) el.innerHTML = flagHtml(code);
+    });
+  }
+
   // ── Web Audio API 실로폰 & 효과음 ──
   let audioCtx = null;
   function getCtx() {
@@ -360,11 +411,11 @@
       : isVi
         ? "Chào bé! Hôm nay mình học chơi gì nào?"
         : "안녕! 오늘 무엇을 놀며 배울까?";
-    $("homeWelcomeSub").textContent = isEn
-      ? "Ages 5~7 · Korean 🇰🇷 · English 🇺🇸 · Vietnamese 🇻🇳 (5 stars = Dance Party!)"
+    $("homeWelcomeSub").innerHTML = isEn
+      ? `Ages 5~7 · ${flagHtml("ko")} Korean · ${flagHtml("en")} English · ${flagHtml("vi")} Vietnamese`
       : isVi
-        ? "5 tuổi ~ Lớp 1 · Hàn 🇰🇷 · Anh 🇺🇸 · Việt 🇻🇳 (Đủ 5 sao = Tiệc nhảy!)"
-        : "5세 ~ 초1 · 한국어 🇰🇷 · 영어 🇺🇸 · 베트남어 🇻🇳 (별 5개마다 동요 댄스 파티!)";
+        ? `5 tuổi ~ Lớp 1 · ${flagHtml("ko")} Hàn · ${flagHtml("en")} Anh · ${flagHtml("vi")} Việt`
+        : `5세 ~ 초1 · ${flagHtml("ko")} 한국어 · ${flagHtml("en")} 영어 · ${flagHtml("vi")} 베트남어`;
     $("homeStarHint").textContent = isEn ? "5 stars = Dance Party!" : isVi ? "Đủ 5 sao = Tiệc nhảy!" : "별 5개 모으면 댄스 파티!";
 
     $("hubTitleMath").textContent = isEn ? "Math Playground" : isVi ? "Toán Tư Duy" : "숫자 · 연산 놀이터";
@@ -933,7 +984,7 @@
       <div class="lf-media">${renderMediaHtml(activeItem)}</div>
       <div class="lf-info">
         <div class="lf-word">${activeItem.name} · ${activeItem.word}</div>
-        <div class="lf-sub">🇺🇸 ${activeItem.en} · 🇻🇳 ${activeItem.vi}</div>
+        <div class="lf-sub">${flagHtml("en")} ${activeItem.en} · ${flagHtml("vi")} ${activeItem.vi}</div>
         <button type="button" class="lf-speak-btn" id="btnHgSpeakNow">🔊 소리 듣기</button>
       </div>
     `;
@@ -1024,7 +1075,7 @@
       <div class="lf-media">${renderMediaHtml(activeItem)}</div>
       <div class="lf-info">
         <div class="lf-word">${activeItem.word}</div>
-        <div class="lf-sub">🇰🇷 ${activeItem.ko} · 🇻🇳 ${activeItem.vi}</div>
+        <div class="lf-sub">${flagHtml("ko")} ${activeItem.ko} · ${flagHtml("vi")} ${activeItem.vi}</div>
         <button type="button" class="lf-speak-btn" id="btnEnSpeakNow">🔊 Listen (${activeItem.up})</button>
       </div>
     `;
@@ -1129,23 +1180,23 @@
     const activeWord = list.find((w) => w.id === state.wSelectedId) || list[0];
     state.wSelectedId = activeWord.id;
 
-    // 3개국어 대형 카드 (실제 동물 사진 + 한·영·베 각각 듣기!)
+    // 3개국어 대형 카드 (실제 동물 사진 + 진짜 나라 국기로 한·영·베 각각 듣기!)
     const fc = $("wordFocusCard");
     fc.style.background = activeWord.bg;
     fc.innerHTML = `
       <div class="wf-photo">${renderMediaHtml(activeWord)}</div>
       <div class="wf-langs">
         <button type="button" class="wf-lang-btn ko" id="btnWSpkKo">
-          <span><b class="wf-lang-main">🇰🇷 ${activeWord.ko}</b></span>
+          <span><b class="wf-lang-main">${flagHtml("ko", "lg")} ${activeWord.ko}</b></span>
           <span class="wf-sp">🔊</span>
         </button>
         <button type="button" class="wf-lang-btn en" id="btnWSpkEn">
-          <span><b class="wf-lang-main">🇺🇸 ${activeWord.en}</b></span>
+          <span><b class="wf-lang-main">${flagHtml("en", "lg")} ${activeWord.en}</b></span>
           <span class="wf-sp">🔊</span>
         </button>
         <button type="button" class="wf-lang-btn vi" id="btnWSpkVi">
           <span>
-            <b class="wf-lang-main">🇻🇳 ${activeWord.vi}</b>
+            <b class="wf-lang-main">${flagHtml("vi", "lg")} ${activeWord.vi}</b>
             <small class="wf-lang-pron">[하노이 발음: ${activeWord.viPron}]</small>
           </span>
           <span class="wf-sp">🔊</span>
@@ -1192,8 +1243,12 @@
     state.wQuiz = { target, choices: pool };
 
     const gl = state.wGameLang;
-    const wordDisplay = gl === "en" ? `🇺🇸 ${target.en}` : gl === "vi" ? `🇻🇳 ${target.vi}` : `🇰🇷 ${target.ko}`;
-    $("wGameWordBig").textContent = wordDisplay;
+    const wordDisplay = gl === "en"
+      ? `${flagHtml("en", "lg")} ${target.en}`
+      : gl === "vi"
+        ? `${flagHtml("vi", "lg")} ${target.vi}`
+        : `${flagHtml("ko", "lg")} ${target.ko}`;
+    $("wGameWordBig").innerHTML = wordDisplay;
     $("wGameWordHint").textContent = gl === "en"
       ? "Listen to the English word & tap the matching photo!"
       : gl === "vi"
@@ -1385,6 +1440,7 @@
 
   function init() {
     loadProgress();
+    hydrateStaticFlags();
     if ($("brandCharIcon") && CHARS[0]) $("brandCharIcon").innerHTML = CHARS[0].svg;
     if ($("homeHeroChars") && CHARS.length >= 3) {
       const hachu = CHARS.find((c) => c.id === "hachuping") || CHARS[0];
