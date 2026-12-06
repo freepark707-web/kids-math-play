@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#ff5d9e" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="반짝 키즈 아카데미" />
-  <title>🎀 반짝 키즈 아카데미 (5세~초1 · 학습 &amp; 게임) v4.3</title>
-  <link rel="stylesheet" href="./styles.css?v=4.3" />
+  <title>🎀 반짝 키즈 아카데미 (5세~초1 · 학습 &amp; 게임) v4.4</title>
+  <link rel="stylesheet" href="./styles.css?v=4.4" />
 </head>
 <body>
   <div class="app-shell">
@@ -110,6 +110,11 @@
           <span class="games-hub-sub" id="gamesHubSub">공부하고 신나게 놀아요!</span>
         </div>
         <div class="games-hub-grid">
+          <button type="button" class="game-hub-card g-rain" data-goto="rain">
+            <div class="gh-ic">☁️🎤</div>
+            <strong id="gTitleRain">단어 비 말하기</strong>
+            <small id="gDescRain">말해서 팡! 산성비</small>
+          </button>
           <button type="button" class="game-hub-card g-defense" data-game="defense">
             <div class="gh-ic">🏰</div>
             <strong id="gTitleDefense">마을 디펜스</strong>
@@ -298,6 +303,51 @@
         <iframe id="gameIframe" class="game-iframe" src="about:blank" title="꼬룡이 게임" allow="autoplay; fullscreen"></iframe>
       </div>
     </section>
+    <!-- =================================================================== -->
+    <!-- ☁️ VIEW 7: 단어 비 말하기·타자 게임 (산성비 스타일 한·영·베 말하기!) -->
+    <!-- =================================================================== -->
+    <section class="view-section hidden" id="viewRain">
+      <div class="rain-hud-card">
+        <div class="rain-hud-top">
+          <div class="rain-stat">🏆 <strong id="rainScore">0</strong></div>
+          <div class="rain-lives" id="rainLives">❤️❤️❤️❤️❤️</div>
+          <div class="rain-stat best">👑 <strong id="rainBest">0</strong></div>
+        </div>
+        <div class="rain-opts-row">
+          <div class="rain-opt-group">
+            <button type="button" class="rain-chip active" data-rain-lang="ko"><span class="flag-slot" data-flag="ko"></span></button>
+            <button type="button" class="rain-chip" data-rain-lang="en"><span class="flag-slot" data-flag="en"></span></button>
+            <button type="button" class="rain-chip" data-rain-lang="vi"><span class="flag-slot" data-flag="vi"></span></button>
+          </div>
+          <div class="rain-opt-group">
+            <button type="button" class="rain-chip active" data-rain-speed="slow">🐢 느리게</button>
+            <button type="button" class="rain-chip" data-rain-speed="normal">🐇 보통</button>
+            <button type="button" class="rain-chip" data-rain-speed="fast">🚀 빠르게</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="rain-sky" id="rainSky">
+        <div class="rain-ground">🌈 땅에 닿기 전에 단어를 크게 말해요! (그림 누르면 발음 힌트 🔊)</div>
+        <div class="rain-overlay" id="rainOverlay">
+          <div class="rain-ov-card">
+            <div class="rain-ov-ic">☁️🎤💥</div>
+            <h3 id="rainOverlayTitle">☁️ 하늘에서 내려오는 단어를 말해요!</h3>
+            <p id="rainOverlayDesc">마이크로 소리 내어 말하거나 타자로 치면 단어가 팡! 터져요!</p>
+            <button type="button" class="rain-start-btn" id="btnRainStart">🚀 게임 시작!</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="rain-controls">
+        <div class="rain-heard" id="rainHeardText">🎤 마이크를 켜고 내려오는 단어를 말해보세요!</div>
+        <button type="button" class="rain-mic-btn" id="btnRainMic">🎤 마이크 켜고 말하기!</button>
+        <form class="rain-type-form" id="rainTypeForm">
+          <input type="text" class="rain-type-input" id="rainTypeInput" placeholder="⌨️ 타자로도 입력 가능! (초1 연습)" autocomplete="off" />
+          <button type="submit" class="rain-type-submit">💥 팡!</button>
+        </form>
+      </div>
+    </section>
   </div>
 
   <!-- 🎉 별 5개 스티커 획득 & 3인방 동요 댄스 파티 모달 -->
@@ -336,9 +386,10 @@
 
   <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
 
-  <script src="./characters.js?v=4.3"></script>
-  <script src="./learning_data.js?v=4.3"></script>
-  <script src="./music_box.js?v=4.3"></script>
-  <script src="./app.js?v=4.3"></script>
+  <script src="./characters.js?v=4.4"></script>
+  <script src="./learning_data.js?v=4.4"></script>
+  <script src="./music_box.js?v=4.4"></script>
+  <script src="./word_rain.js?v=4.4"></script>
+  <script src="./app.js?v=4.4"></script>
 </body>
 </html>

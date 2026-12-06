@@ -452,6 +452,8 @@
 
     if ($("gamesHubTitle")) $("gamesHubTitle").textContent = isEn ? "🎮 Kkoryong Game Playground" : isVi ? "🎮 Khu Trò Chơi Khủng Long" : "🎮 신나는 꼬룡이 게임 놀이터";
     if ($("gamesHubSub")) $("gamesHubSub").textContent = isEn ? "Study & Play!" : isVi ? "Học xong chơi vui!" : "공부하고 신나게 놀아요!";
+    if ($("gTitleRain")) $("gTitleRain").textContent = isEn ? "Word Rain Mic" : isVi ? "Mưa Từ Vựng" : "단어 비 말하기";
+    if ($("gDescRain")) $("gDescRain").textContent = isEn ? "Speak to pop words!" : isVi ? "Đọc to để nổ bóng!" : "말해서 팡! 산성비";
     if ($("gTitleDefense")) $("gTitleDefense").textContent = isEn ? "Village Defense" : isVi ? "Thủ Thành" : "마을 디펜스";
     if ($("gDescDefense")) $("gDescDefense").textContent = isEn ? "Protect the castle" : isVi ? "Bảo vệ làng" : "성 지키기 전략";
     if ($("gTitleColoring")) $("gTitleColoring").textContent = isEn ? "Magic Coloring" : isVi ? "Tô Màu" : "마법 색칠놀이";
@@ -516,15 +518,19 @@
       alpha: "viewAlpha",
       words: "viewWords",
       game: "viewGame",
+      rain: "viewRain",
     };
     Object.entries(map).forEach(([k, id]) => {
       const el = $(id);
       if (el) el.classList.toggle("hidden", k !== viewName);
     });
-    // 게임 화면을 벗어나면 iframe을 비워 백그라운드 게임 사운드/배터리 소모 차단!
+    // 게임 화면을 벗어나면 iframe / 단어비 마이크·루프를 깔끔하게 정지!
     if (viewName !== "game" && $("gameIframe") && $("gameIframe").src !== "about:blank") {
       $("gameIframe").src = "about:blank";
       state.activeGame = null;
+    }
+    if (viewName !== "rain" && window.KidsWordRain) {
+      window.KidsWordRain.onLeave();
     }
     const isSub = viewName !== "home";
     document.body.classList.toggle("in-subview", isSub);
@@ -546,6 +552,8 @@
       renderAlphaView();
     } else if (viewName === "words") {
       renderWordsView();
+    } else if (viewName === "rain" && window.KidsWordRain) {
+      window.KidsWordRain.onEnter();
     }
     window.scrollTo({ top: 0, behavior: "instant" });
   }
@@ -1387,7 +1395,7 @@
         return;
       }
       const target = (ev.state && ev.state.view) || (location.hash || "").replace("#", "") || "home";
-      showView(["home", "math", "hangul", "alpha", "words", "game"].includes(target) ? target : "home", true);
+      showView(["home", "math", "hangul", "alpha", "words", "game", "rain"].includes(target) ? target : "home", true);
     });
 
     // 🎮 꼬룡이 게임 놀이터 열기 (디펜스 · 색칠놀이 · 달리기)
@@ -1540,6 +1548,12 @@
     }
     applyGlobalLabels();
     bindEvents();
+    // ☁️ 단어 비 게임 연동 브릿지
+    window.kidsPlayClip = playClip;
+    window.kidsPlayPop = playCountPop;
+    window.kidsPlayTry = playGentleTry;
+    window.kidsAwardRainStar = () => awardStar(() => {}, false);
+    if (window.KidsWordRain) window.KidsWordRain.init();
     try { window.history.replaceState({ view: "home" }, "", "#home"); } catch (_) {}
     showView("home", true);
   }
