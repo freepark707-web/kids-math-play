@@ -636,24 +636,75 @@ html, body {
   animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.reward-sparkle { font-size: 1.8rem; }
 .reward-song-pill {
   display: inline-block;
-  margin: 4px auto 2px;
-  padding: 4px 12px;
+  margin: 0 auto 8px;
+  padding: 5px 14px;
   border-radius: 999px;
   background: linear-gradient(135deg, #ec4899, #8b5cf6);
   color: #fff;
-  font-size: 0.82rem;
+  font-size: 0.86rem;
   font-weight: 900;
+  box-shadow: 0 4px 12px rgba(236, 72, 153, 0.35);
 }
-.reward-sticker-big { width: 126px; height: 126px; margin: 8px auto; }
-.reward-sticker-big.dancing { animation: danceBounce 0.52s ease-in-out infinite alternate; }
-@keyframes danceBounce {
-  0% { transform: translateY(0) rotate(-6deg) scale(1); }
-  100% { transform: translateY(-10px) rotate(6deg) scale(1.08); }
+
+/* 🎉 별 5개 전용 3인방 동요 댄스 무대! */
+.dance-stage {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px 10px 12px;
+  margin: 4px 0 10px;
+  border-radius: 22px;
+  background: radial-gradient(circle at 50% 20%, #fff0f6 0%, #fef9c3 55%, #e0f2fe 100%);
+  border: 3px solid #fbcfe8;
+  overflow: hidden;
 }
-.reward-sticker-big svg { width: 100%; height: 100%; display: block; }
+.dance-stage .dancer svg { width: 100%; height: 100%; display: block; }
+.dance-stage .dancer.hero {
+  width: 112px;
+  height: 112px;
+  z-index: 2;
+  animation: danceHero 0.48s cubic-bezier(0.34, 1.56, 0.64, 1) infinite alternate;
+}
+.dance-stage .dancer.side-l {
+  width: 74px;
+  height: 74px;
+  animation: danceSideL 0.48s ease-in-out infinite alternate;
+}
+.dance-stage .dancer.side-r {
+  width: 74px;
+  height: 74px;
+  animation: danceSideR 0.48s ease-in-out infinite alternate;
+}
+.dance-stage .float-note {
+  position: absolute;
+  font-size: 1.3rem;
+  pointer-events: none;
+  animation: floatNote 1.4s ease-in-out infinite alternate;
+}
+.dance-stage .float-note.n1 { top: 6px; left: 14px; animation-delay: 0s; }
+.dance-stage .float-note.n2 { top: 8px; right: 16px; animation-delay: 0.35s; }
+.dance-stage .float-note.n3 { top: 4px; left: 50%; transform: translateX(-50%); animation-delay: 0.7s; }
+
+@keyframes danceHero {
+  0% { transform: translateY(0) rotate(-7deg) scale(1); }
+  100% { transform: translateY(-14px) rotate(7deg) scale(1.09); }
+}
+@keyframes danceSideL {
+  0% { transform: translateY(-8px) rotate(10deg) scale(1.04); }
+  100% { transform: translateY(2px) rotate(-10deg) scale(0.96); }
+}
+@keyframes danceSideR {
+  0% { transform: translateY(-8px) rotate(-10deg) scale(1.04); }
+  100% { transform: translateY(2px) rotate(10deg) scale(0.96); }
+}
+@keyframes floatNote {
+  0% { transform: translateY(4px) scale(0.9); opacity: 0.7; }
+  100% { transform: translateY(-6px) scale(1.2); opacity: 1; }
+}
 .reward-card h2 { margin: 6px 0; font-size: 1.2rem; font-weight: 900; color: #db2777; }
 .reward-card p { margin: 0 0 12px; font-size: 0.9rem; font-weight: 700; color: #7c3aed; }
 

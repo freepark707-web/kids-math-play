@@ -205,6 +205,19 @@
     songs: SONGS,
     isPlaying: () => bgmPlaying,
     currentSong: () => SONGS[songIdx % SONGS.length],
+    unlock() {
+      // iOS Safari / Android Chrome 자동재생 잠금 해제 (사용자 탭 안에서 무음으로 AudioContext 깨우기)
+      const c = ensureAudio();
+      if (!c) return;
+      try {
+        if (c.state === "suspended") c.resume().catch(() => {});
+        const buf = c.createBuffer(1, 1, 22050);
+        const src = c.createBufferSource();
+        src.buffer = buf;
+        src.connect(c.destination);
+        src.start(0);
+      } catch (_) {}
+    },
     start(idx = null) {
       ensureAudio();
       if (typeof idx === "number") {

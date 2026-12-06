@@ -210,23 +210,17 @@
 
   function updateSongUi() {
     const mb = window.KidsMusicBox;
-    const playing = Boolean(mb && mb.isPlaying() && state.bgmOn);
-    const btn = $("btnMusicToggle");
-    const bar = $("songBar");
-    if (btn) btn.classList.toggle("playing", playing);
-    if (bar) bar.classList.toggle("hidden", !playing);
     if (mb) {
       const song = mb.currentSong();
-      const title = state.lang === "vi" ? song.vi : song.ko;
-      if ($("songTitleText")) $("songTitleText").textContent = title;
       if ($("rewardSongTag")) {
         $("rewardSongTag").textContent = state.lang === "vi"
           ? `🎶 Giờ nhảy vui! ${song.vi}`
-          : `🎶 동요 댄스 타임! ${song.ko}`;
+          : `🎶 별 5개 댄스 파티! ${song.ko}`;
       }
     }
-    if ($("btnNextSong")) $("btnNextSong").textContent = state.lang === "vi" ? "⏭️ Bài khác" : "⏭️ 다음 동요";
-    if ($("btnRewardNextSong")) $("btnRewardNextSong").textContent = state.lang === "vi" ? "🎶 Đổi bài hát nhảy!" : "🎶 다른 동요로 춤추기!";
+    if ($("btnRewardNextSong")) {
+      $("btnRewardNextSong").textContent = state.lang === "vi" ? "🎶 Đổi bài hát nhảy!" : "🎶 다른 동요로 춤추기!";
+    }
   }
 
   window.onKidsSongChange = () => updateSongUi();
@@ -696,10 +690,18 @@
     if (gotSticker) {
       const idx = Math.min(CHARS.length - 1, Math.max(0, state.unlockedStickers - 1));
       const ch = CHARS[idx];
+      // 3인방 댄스 무대 세팅 (주인공 + 양옆 인기 친구 2명!)
+      const leftFriend = CHARS[(idx + 1) % CHARS.length];
+      const rightFriend = CHARS.find((c) => c.id === "babyshark" && c.id !== ch.id) || CHARS[(idx + 2) % CHARS.length];
       $("rewardStickerBig").innerHTML = ch.svg;
+      if ($("rewardDancerLeft") && leftFriend) $("rewardDancerLeft").innerHTML = leftFriend.svg;
+      if ($("rewardDancerRight") && rightFriend) $("rewardDancerRight").innerHTML = rightFriend.svg;
+
+      const lastChCode = ch.ko.charCodeAt(ch.ko.length - 1);
+      const hasJong = lastChCode >= 0xac00 && lastChCode <= 0xd7a3 && (lastChCode - 0xac00) % 28 !== 0;
       $("rewardTitle").textContent = state.lang === "vi"
-        ? `Bé giỏi quá! Mở được bạn ${ch.vi}!`
-        : `최고예요! '${ch.ko}' 스티커 선물!`;
+        ? `Bé giỏi quá! Bạn ${ch.vi} đang nhảy múa!`
+        : `최고예요! '${ch.ko}'${hasJong ? "이랑" : "랑"} 신나게 춤춰요!`;
       const canLvlUp = state.stage < 3;
       const lvlBtn = $("btnLevelUpNext");
       if (canLvlUp) {
@@ -710,7 +712,7 @@
           : (state.lang === "vi" ? "👑 Lên Bước 3 (Chỉ số!)" : "👑 3단계(숫자만!) 도전하기!");
         $("rewardSub").textContent = state.lang === "vi"
           ? "Bé đã gom đủ 5 ngôi sao! Thử lên bước khó hơn nhé!"
-          : "별 5개를 다 모았어요! 다음 단계로 올라가 볼까요?";
+          : "별 5개를 다 모았어요! 신나게 춤추고 다음 단계 도전할까요?";
       } else {
         lvlBtn.classList.add("hidden");
         $("rewardSub").textContent = state.lang === "vi"
@@ -719,15 +721,15 @@
       }
       setTimeout(() => {
         $("rewardModal").classList.remove("hidden");
-        launchConfetti(110);
-        // 🎉 별 5개 보상 모달 열릴 때 신나는 동요·만화 주제곡 댄스 타임 자동 시작!
+        launchConfetti(115);
+        // 🎉 별 5개 모았을 때만! 신나는 동요·만화 주제곡 자동 재생 & 3인방 댄스 파티!
         if (window.KidsMusicBox) {
           const prefer = ch.series === "pinkfong" ? "babyshark" : ch.series === "teenieping" ? "hachuping" : null;
           window.KidsMusicBox.startPartyDance(prefer);
           updateSongUi();
         }
         speakStickerGift();
-      }, 1050);
+      }, 950);
     } else {
       setTimeout(() => {
         if (state.solved) nextQuestion();
@@ -828,39 +830,15 @@
       });
     }
 
-    // 🎵 배경 동요 & 만화 주제곡 컨트롤
-    const musicBtn = $("btnMusicToggle");
-    if (musicBtn) {
-      musicBtn.addEventListener("click", () => {
-        if (!window.KidsMusicBox) return;
-        if (!state.bgmOn) {
-          state.bgmOn = true;
-          window.KidsMusicBox.start();
-        } else {
-          state.bgmOn = false;
-          window.KidsMusicBox.stop();
-        }
-        updateSongUi();
-      });
-    }
-    const nextSongBtn = $("btnNextSong");
-    if (nextSongBtn) {
-      nextSongBtn.addEventListener("click", () => {
-        if (!window.KidsMusicBox) return;
-        state.bgmOn = true;
-        window.KidsMusicBox.nextSong();
-        updateSongUi();
-      });
-    }
-    const stopSongBtn = $("btnStopSong");
-    if (stopSongBtn) {
-      stopSongBtn.addEventListener("click", () => {
-        if (!window.KidsMusicBox) return;
-        state.bgmOn = false;
-        window.KidsMusicBox.stop();
-        updateSongUi();
-      });
-    }
+    // 모바일(iOS/Android) 첫 터치 시 오디오 컨텍스트 미리 깨워두기 → 별 5개 모으면 100% 자동 음악 재생!
+    const unlockOnce = () => {
+      if (window.KidsMusicBox) window.KidsMusicBox.unlock();
+      getCtx();
+    };
+    document.addEventListener("pointerdown", unlockOnce, { once: true, passive: true });
+    document.addEventListener("touchstart", unlockOnce, { once: true, passive: true });
+
+    // 🎉 댄스 모달 안에서만 다른 동요로 바꾸기 (평소에는 조용히 공부!)
     const rewardSongBtn = $("btnRewardNextSong");
     if (rewardSongBtn) {
       rewardSongBtn.addEventListener("click", () => {
@@ -870,17 +848,17 @@
       });
     }
 
+    // 모달 닫으면 음악 즉시 깔끔하게 OFF → 다음 문제에 집중!
     $("btnCloseReward").addEventListener("click", () => {
       $("rewardModal").classList.add("hidden");
-      if (window.KidsMusicBox) window.KidsMusicBox.endPartyDance(state.bgmOn);
-      updateSongUi();
+      if (window.KidsMusicBox) window.KidsMusicBox.stop();
       nextQuestion();
     });
     $("btnLevelUpNext").addEventListener("click", () => {
       if (state.stage < 3) state.stage += 1;
       saveProgress();
       $("rewardModal").classList.add("hidden");
-      if (window.KidsMusicBox) window.KidsMusicBox.endPartyDance(state.bgmOn);
+      if (window.KidsMusicBox) window.KidsMusicBox.stop();
       applyLabels();
       nextQuestion();
     });

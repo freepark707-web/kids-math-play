@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#ff5d9e" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="반짝 숫자놀이" />
-  <title>🎀 반짝반짝 숫자 놀이 · Học Số Vui Nhộn v3.0</title>
-  <link rel="stylesheet" href="./styles.css?v=3.0" />
+  <title>🎀 반짝반짝 숫자 놀이 · Học Số Vui Nhộn v3.1</title>
+  <link rel="stylesheet" href="./styles.css?v=3.1" />
 </head>
 <body>
   <div class="app-shell">
@@ -23,20 +23,9 @@
           <button type="button" class="pill-btn" data-lang="vi" id="btnLangVi">🇻🇳 Việt</button>
           <button type="button" class="pill-btn" data-lang="both" id="btnLangBoth">🇰🇷+🇻🇳</button>
         </div>
-        <div class="top-actions">
-          <button type="button" class="music-pill" id="btnMusicToggle" aria-label="동요 켜기/끄기" title="동요 &amp; 만화 주제곡">🎵</button>
-          <button type="button" class="sticker-pill" id="btnOpenStickers">
-            <span>🎁</span><strong id="stickerCountText">0</strong>
-          </button>
-        </div>
-      </div>
-
-      <!-- 동요 재생 중 슬림 컨트롤 바 (평소에는 숨김 → 여백 0!) -->
-      <div class="song-bar hidden" id="songBar">
-        <span class="song-note">🎶</span>
-        <span class="song-title" id="songTitleText">🦈 아기상어 송</span>
-        <button type="button" class="song-next-btn" id="btnNextSong">⏭️ 다음 동요</button>
-        <button type="button" class="song-stop-btn" id="btnStopSong" aria-label="음악 끄기">🔇</button>
+        <button type="button" class="sticker-pill" id="btnOpenStickers">
+          <span>🎁</span><strong id="stickerCountText">0</strong>
+        </button>
       </div>
 
       <div class="top-row-2">
@@ -101,12 +90,18 @@
     </main>
   </div>
 
-  <!-- 🎉 별 5개 스티커 획득 & 동요 댄스 타임 모달 -->
+  <!-- 🎉 별 5개 스티커 획득 & 동요 댄스 파티 모달 (별 5개 모을 때만 자동 재생!) -->
   <div class="reward-modal hidden" id="rewardModal" role="dialog" aria-modal="true">
     <div class="reward-card">
-      <div class="reward-sparkle">🎉🎵✨🌟</div>
       <div class="reward-song-pill" id="rewardSongTag">🎶 댄스 타임! 🦈 아기상어 송</div>
-      <div class="reward-sticker-big dancing" id="rewardStickerBig"></div>
+      <div class="dance-stage" id="rewardDanceStage">
+        <span class="float-note n1">🎵</span>
+        <span class="float-note n2">🎶</span>
+        <span class="float-note n3">✨</span>
+        <div class="dancer side-l" id="rewardDancerLeft"></div>
+        <div class="dancer hero" id="rewardStickerBig"></div>
+        <div class="dancer side-r" id="rewardDancerRight"></div>
+      </div>
       <h2 id="rewardTitle">최고예요! 선물 스티커 획득!</h2>
       <p id="rewardSub"></p>
       <div class="reward-btns">
@@ -131,8 +126,8 @@
 
   <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
 
-  <script src="./characters.js?v=3.0"></script>
-  <script src="./music_box.js?v=3.0"></script>
-  <script src="./app.js?v=3.0"></script>
+  <script src="./characters.js?v=3.1"></script>
+  <script src="./music_box.js?v=3.1"></script>
+  <script src="./app.js?v=3.1"></script>
 </body>
 </html>
