@@ -10,7 +10,9 @@
   const state = {
     lang: "ko",    // ko | vi | both
     stage: 1,      // 1 (그림 1~5) | 2 (그림 1~10) | 3 (숫자만! 암산 도전)
-    mode: "add",   // count | add | sub | compare (기본: 더하기 또는 세기)
+    mode: "add",   // count | add | sub | compare
+    series: "all", // all (32) | teenieping (18) | pinkfong (9)
+    bgmOn: false,  // 배경 동요 ON/OFF
     stars: 0,
     unlockedStickers: 0,
     q: null,
@@ -96,9 +98,14 @@
     const list = [];
     if ((state.lang === "ko" || state.lang === "both") && koKey) list.push(koKey);
     if ((state.lang === "vi" || state.lang === "both") && viKey) list.push(viKey);
+    if (!list.length) return;
+    if (window.KidsMusicBox) window.KidsMusicBox.setDucking(true);
     for (const k of list) {
-      if (myTok !== voiceToken) return;
+      if (myTok !== voiceToken) break;
       await playSingleMp3(k, myTok);
+    }
+    if (myTok === voiceToken && window.KidsMusicBox) {
+      window.KidsMusicBox.setDucking(false);
     }
   }
 
@@ -174,6 +181,7 @@
         lang: state.lang,
         stage: state.stage,
         mode: state.mode,
+        series: state.series,
         stars: state.stars,
         unlockedStickers: state.unlockedStickers,
       }));
@@ -187,11 +195,41 @@
         if (["ko", "vi", "both"].includes(d.lang)) state.lang = d.lang;
         if ([1, 2, 3].includes(Number(d.stage))) state.stage = Number(d.stage);
         if (["count", "add", "sub", "compare"].includes(d.mode)) state.mode = d.mode;
+        if (["all", "teenieping", "pinkfong"].includes(d.series)) state.series = d.series;
         state.stars = Number(d.stars) || 0;
         state.unlockedStickers = Number(d.unlockedStickers) || 0;
       }
     } catch (_) {}
   }
+
+  function getSeriesPool() {
+    if (state.series === "teenieping") return CHARS.filter((c) => c.series === "teenieping");
+    if (state.series === "pinkfong") return CHARS.filter((c) => c.series === "pinkfong");
+    return CHARS;
+  }
+
+  function updateSongUi() {
+    const mb = window.KidsMusicBox;
+    const playing = Boolean(mb && mb.isPlaying() && state.bgmOn);
+    const btn = $("btnMusicToggle");
+    const bar = $("songBar");
+    if (btn) btn.classList.toggle("playing", playing);
+    if (bar) bar.classList.toggle("hidden", !playing);
+    if (mb) {
+      const song = mb.currentSong();
+      const title = state.lang === "vi" ? song.vi : song.ko;
+      if ($("songTitleText")) $("songTitleText").textContent = title;
+      if ($("rewardSongTag")) {
+        $("rewardSongTag").textContent = state.lang === "vi"
+          ? `🎶 Giờ nhảy vui! ${song.vi}`
+          : `🎶 동요 댄스 타임! ${song.ko}`;
+      }
+    }
+    if ($("btnNextSong")) $("btnNextSong").textContent = state.lang === "vi" ? "⏭️ Bài khác" : "⏭️ 다음 동요";
+    if ($("btnRewardNextSong")) $("btnRewardNextSong").textContent = state.lang === "vi" ? "🎶 Đổi bài hát nhảy!" : "🎶 다른 동요로 춤추기!";
+  }
+
+  window.onKidsSongChange = () => updateSongUi();
 
   function getMaxNum() {
     return state.stage === 1 ? 5 : 10;
@@ -209,9 +247,25 @@
     $("lblTabSub").textContent = isVi ? "Trừ" : "빼기";
     $("lblTabCompare").textContent = isVi ? "Số lớn?" : "누가 커?";
     $("btnSkipQ").textContent = isVi ? "⏭️ Câu khác" : "⏭️ 다른 문제";
-    $("sbTitle").textContent = isVi ? "🎁 Bộ sưu tập nhân vật của bé" : "🎁 내가 모은 인기 캐릭터 스티커";
-    $("sbSub").textContent = isVi ? "Đủ 5 ngôi sao bé mở thêm 1 nhân vật mới!" : "별 5개를 모을 때마다 새 캐릭터 스티커가 열려요!";
+    $("sbTitle").textContent = isVi
+      ? `🎁 Bộ sưu tập (${state.unlockedStickers}/${CHARS.length})`
+      : `🎁 인기 캐릭터 스티커 (${state.unlockedStickers}/${CHARS.length})`;
+    $("sbSub").textContent = isVi
+      ? "Đủ 5 ngôi sao bé mở thêm 1 bạn Teenieping / Pinkfong!"
+      : "별 5개마다 티니핑·핑크퐁 캐릭터 스티커와 신나는 동요 선물!";
     $("btnCloseReward").textContent = isVi ? "💖 Chơi tiếp nào!" : "💖 계속 놀기!";
+
+    const seriesBtn = $("btnSeriesCycle");
+    if (seriesBtn) {
+      const cnt = getSeriesPool().length;
+      if (state.series === "teenieping") {
+        seriesBtn.textContent = isVi ? `🎀 Teenieping (${cnt})` : `🎀 티니핑 (${cnt})`;
+      } else if (state.series === "pinkfong") {
+        seriesBtn.textContent = isVi ? `🦈 Pinkfong (${cnt})` : `🦈 핑크퐁 (${cnt})`;
+      } else {
+        seriesBtn.textContent = isVi ? `🌈 Tất cả (${cnt})` : `🌈 전체 (${cnt})`;
+      }
+    }
 
     if (state.stage === 3) {
       $("btnDemoAnim").textContent = isVi ? "💡 Xem hình gợi ý" : "💡 그림 힌트 잠깐 보기";
@@ -224,6 +278,7 @@
     document.querySelectorAll(".mode-btn").forEach((b) => b.classList.toggle("active", b.dataset.mode === state.mode));
 
     updateStarsUi();
+    updateSongUi();
   }
 
   function updateStarsUi() {
@@ -245,19 +300,19 @@
   let lastCharId = null;
 
   function pickChar() {
-    if (!CHARS.length) {
+    const activePool = getSeriesPool();
+    if (!activePool.length) {
       return { id: "hachuping", ko: "하츄핑", vi: "Hachuping", bg: "#fff0f6", border: "#ff5d9e", svg: "🎀" };
     }
-    // 첫 문제는 5살 최애 '하츄핑'이 먼저 반겨줌!
+    // 첫 문제는 5살 최애 '하츄핑' (또는 핑크퐁 선택 시 '핑크퐁')이 먼저 반겨줌!
     if (firstQuestionLaunch) {
       firstQuestionLaunch = false;
-      const hachu = CHARS.find((c) => c.id === "hachuping") || CHARS[0];
-      lastCharId = hachu.id;
-      return hachu;
+      const hero = activePool.find((c) => c.id === "hachuping") || activePool[0];
+      lastCharId = hero.id;
+      return hero;
     }
-    // 방금 나온 캐릭터와 겹치지 않게 랜덤 순환
-    const pool = CHARS.filter((c) => c.id !== lastCharId);
-    const chosen = pool[Math.floor(Math.random() * pool.length)] || CHARS[0];
+    const pool = activePool.filter((c) => c.id !== lastCharId);
+    const chosen = pool[Math.floor(Math.random() * pool.length)] || activePool[0];
     lastCharId = chosen.id;
     return chosen;
   }
@@ -664,7 +719,13 @@
       }
       setTimeout(() => {
         $("rewardModal").classList.remove("hidden");
-        launchConfetti(105);
+        launchConfetti(110);
+        // 🎉 별 5개 보상 모달 열릴 때 신나는 동요·만화 주제곡 댄스 타임 자동 시작!
+        if (window.KidsMusicBox) {
+          const prefer = ch.series === "pinkfong" ? "babyshark" : ch.series === "teenieping" ? "hachuping" : null;
+          window.KidsMusicBox.startPartyDance(prefer);
+          updateSongUi();
+        }
         speakStickerGift();
       }, 1050);
     } else {
@@ -753,14 +814,73 @@
     });
     $("btnDemoAnim").addEventListener("click", runVisualDemo);
     $("btnSkipQ").addEventListener("click", nextQuestion);
+
+    // 🎀 시리즈 순환 필터 (전체 32 → 티니핑 18 → 핑크퐁 9)
+    const seriesBtn = $("btnSeriesCycle");
+    if (seriesBtn) {
+      seriesBtn.addEventListener("click", () => {
+        const order = ["all", "teenieping", "pinkfong"];
+        state.series = order[(order.indexOf(state.series) + 1) % order.length];
+        firstQuestionLaunch = true;
+        saveProgress();
+        applyLabels();
+        nextQuestion();
+      });
+    }
+
+    // 🎵 배경 동요 & 만화 주제곡 컨트롤
+    const musicBtn = $("btnMusicToggle");
+    if (musicBtn) {
+      musicBtn.addEventListener("click", () => {
+        if (!window.KidsMusicBox) return;
+        if (!state.bgmOn) {
+          state.bgmOn = true;
+          window.KidsMusicBox.start();
+        } else {
+          state.bgmOn = false;
+          window.KidsMusicBox.stop();
+        }
+        updateSongUi();
+      });
+    }
+    const nextSongBtn = $("btnNextSong");
+    if (nextSongBtn) {
+      nextSongBtn.addEventListener("click", () => {
+        if (!window.KidsMusicBox) return;
+        state.bgmOn = true;
+        window.KidsMusicBox.nextSong();
+        updateSongUi();
+      });
+    }
+    const stopSongBtn = $("btnStopSong");
+    if (stopSongBtn) {
+      stopSongBtn.addEventListener("click", () => {
+        if (!window.KidsMusicBox) return;
+        state.bgmOn = false;
+        window.KidsMusicBox.stop();
+        updateSongUi();
+      });
+    }
+    const rewardSongBtn = $("btnRewardNextSong");
+    if (rewardSongBtn) {
+      rewardSongBtn.addEventListener("click", () => {
+        if (!window.KidsMusicBox) return;
+        window.KidsMusicBox.startPartyDance(null);
+        updateSongUi();
+      });
+    }
+
     $("btnCloseReward").addEventListener("click", () => {
       $("rewardModal").classList.add("hidden");
+      if (window.KidsMusicBox) window.KidsMusicBox.endPartyDance(state.bgmOn);
+      updateSongUi();
       nextQuestion();
     });
     $("btnLevelUpNext").addEventListener("click", () => {
       if (state.stage < 3) state.stage += 1;
       saveProgress();
       $("rewardModal").classList.add("hidden");
+      if (window.KidsMusicBox) window.KidsMusicBox.endPartyDance(state.bgmOn);
       applyLabels();
       nextQuestion();
     });
