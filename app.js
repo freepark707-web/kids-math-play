@@ -101,39 +101,66 @@
     playNote(300, 0.16, "sine", 0.12, 0.08);
   }
 
-  // ── 한·베 음성 읽기 (SpeechSynthesis) ──
-  function pickVoice(langPrefix) {
-    if (!("speechSynthesis" in window)) return null;
-    const vs = window.speechSynthesis.getVoices() || [];
-    const exact = vs.find((v) => v.lang && v.lang.toLowerCase().startsWith(langPrefix.toLowerCase()));
-    return exact || null;
+  // ── 밝고 다정한 유치원 선생님 성우 MP3 플레이어 (기계 브라우저 TTS 0%!) ──
+  const voicePlayer = new Audio();
+  voicePlayer.preload = "auto";
+  let voiceToken = 0;
+
+  function stopVoice() {
+    voiceToken += 1;
+    try {
+      voicePlayer.pause();
+      voicePlayer.currentTime = 0;
+    } catch (_) {}
   }
 
-  function speakText(koText, viText) {
-    if (!("speechSynthesis" in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      const queue = [];
-      if ((state.lang === "ko" || state.lang === "both") && koText) {
-        const u = new SpeechSynthesisUtterance(koText);
-        u.lang = "ko-KR";
-        u.rate = 0.92;
-        u.pitch = 1.15;
-        const v = pickVoice("ko");
-        if (v) u.voice = v;
-        queue.push(u);
+  function playSingleMp3(key, token) {
+    return new Promise((resolve) => {
+      if (token !== voiceToken) { resolve(); return; }
+      voicePlayer.onended = () => resolve();
+      voicePlayer.onerror = () => resolve();
+      voicePlayer.src = `./audio/${key}.mp3?v=1.1`;
+      const p = voicePlayer.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => resolve());
       }
-      if ((state.lang === "vi" || state.lang === "both") && viText) {
-        const u2 = new SpeechSynthesisUtterance(viText);
-        u2.lang = "vi-VN";
-        u2.rate = 0.9;
-        u2.pitch = 1.1;
-        const v2 = pickVoice("vi");
-        if (v2) u2.voice = v2;
-        queue.push(u2);
-      }
-      queue.forEach((u) => window.speechSynthesis.speak(u));
-    } catch (_) {}
+    });
+  }
+
+  async function playBilingualClip(koKey, viKey) {
+    const myTok = ++voiceToken;
+    try { voicePlayer.pause(); } catch (_) {}
+    const list = [];
+    if ((state.lang === "ko" || state.lang === "both") && koKey) list.push(koKey);
+    if ((state.lang === "vi" || state.lang === "both") && viKey) list.push(viKey);
+    for (const k of list) {
+      if (myTok !== voiceToken) return;
+      await playSingleMp3(k, myTok);
+    }
+  }
+
+  function speakCountNum(n) {
+    if (n < 1 || n > 10) return;
+    playBilingualClip(`ko_cnt_${n}`, `vi_cnt_${n}`);
+  }
+
+  function speakPromptForMode(mode) {
+    const m = mode || (state.q && state.q.type) || "count";
+    playBilingualClip(`ko_prompt_${m}`, `vi_prompt_${m}`);
+  }
+
+  function speakRandomWin() {
+    const i = randInt(1, 5);
+    playBilingualClip(`ko_win_${i}`, `vi_win_${i}`);
+  }
+
+  function speakGentleTry(isCompare = false) {
+    const i = isCompare ? 2 : 1;
+    playBilingualClip(`ko_try_${i}`, `vi_try_${i}`);
+  }
+
+  function speakStickerGift() {
+    playBilingualClip("ko_sticker", "vi_sticker");
   }
 
   // ── 폭죽 컨페티 애니메이션 ──
@@ -408,7 +435,7 @@
             btn.classList.add("counted");
             btn.innerHTML = `<span>${q.theme.icon}</span><span class="count-badge">${n}</span>`;
             playCountPop(n);
-            speakText(NUM_KO[n], NUM_VI[n]);
+            speakCountNum(n);
             renderEquation(state.solved ? q.answer : null);
           }
         });
@@ -437,7 +464,7 @@
               tk.classList.add("counted");
               tk.innerHTML = `<span>${q.theme.icon}</span><span class="count-badge">${n}</span>`;
               playCountPop(n);
-              speakText(NUM_KO[n], NUM_VI[n]);
+              speakCountNum(n);
             }
           });
           itemsDiv.appendChild(tk);
@@ -484,7 +511,7 @@
               tk.classList.add("counted");
               tk.innerHTML = `<span>${q.theme.icon}</span><span class="count-badge">${n}</span>`;
               playCountPop(n);
-              speakText(NUM_KO[n], NUM_VI[n]);
+              speakCountNum(n);
             }
           });
         }
@@ -537,7 +564,7 @@
           } else {
             p.classList.add("try-shake");
             playGentleTry();
-            speakText("조금만 더 잘 볼까? 어느 쪽이 더 많을까?", "Nhìn kỹ thêm chút nhé! Bên nào nhiều hơn?");
+            speakGentleTry(true);
             setTimeout(() => p.classList.remove("try-shake"), 420);
           }
         });
@@ -572,7 +599,7 @@
       });
     }
 
-    speakText(q.koPrompt, q.viPrompt);
+    speakPromptForMode(q.type);
   }
 
   function handleChoiceClick(btn, num) {
@@ -585,7 +612,7 @@
     } else {
       btn.classList.add("is-wrong");
       playGentleTry();
-      speakText("괜찮아! 위에 그림을 하나씩 눌러서 다시 세어보자!", "Không sao đâu! Chạm từng hình phía trên để đếm lại nhé!");
+      speakGentleTry(false);
       setTimeout(() => btn.classList.remove("is-wrong"), 500);
     }
   }
@@ -594,21 +621,7 @@
     state.solved = true;
     playSuccessFanfare();
     launchConfetti(65);
-
-    const q = state.q;
-    let koWin = `딩동댕! 정답은 ${NUM_KO[ansNum]}! 정말 잘했어요!`;
-    let viWin = `Đúng rồi! Đáp án là ${NUM_VI[ansNum]}! Bé giỏi quá!`;
-    if (q.type === "add") {
-      koWin = `최고예요! ${q.a} 더하기 ${q.b}는 ${q.answer}!`;
-      viWin = `Giỏi quá! ${NUM_VI[q.a]} cộng ${NUM_VI[q.b]} bằng ${NUM_VI[q.answer]}!`;
-    } else if (q.type === "sub") {
-      koWin = `와아! ${q.a} 빼기 ${q.b}는 ${q.answer}!`;
-      viWin = `Tuyệt vời! ${NUM_VI[q.a]} trừ ${NUM_VI[q.b]} bằng ${NUM_VI[q.answer]}!`;
-    } else if (q.type === "compare") {
-      koWin = `정답! ${ansNum}개가 더 많아요! 최고!`;
-      viWin = `Chính xác! ${ansNum} cái nhiều hơn! Giỏi quá!`;
-    }
-    speakText(koWin, viWin);
+    speakRandomWin();
 
     state.stars += 1;
     const gotSticker = state.stars % 5 === 0;
@@ -633,11 +646,12 @@
       setTimeout(() => {
         $("rewardModal").classList.remove("hidden");
         launchConfetti(100);
-      }, 900);
+        speakStickerGift();
+      }, 1100);
     } else {
       setTimeout(() => {
         if (state.solved) nextQuestion();
-      }, 1750);
+      }, 2100);
     }
   }
 
@@ -646,7 +660,7 @@
     const q = state.q;
     if (!q) return;
     if (q.type === "compare") {
-      speakText(q.koPrompt, q.viPrompt);
+      speakPromptForMode("compare");
       return;
     }
     const tokens = Array.from($("visualStage").querySelectorAll(".item-token:not(.removed)"));
@@ -663,8 +677,8 @@
         tk.classList.add("counted");
         tk.innerHTML = `<span>${q.theme.icon}</span><span class="count-badge">${n}</span>`;
         playCountPop(n);
-        speakText(NUM_KO[n], NUM_VI[n]);
-      }, idx * 520);
+        speakCountNum(n);
+      }, idx * 720);
     });
   }
 
@@ -710,7 +724,7 @@
     });
 
     $("btnReplayPrompt").addEventListener("click", () => {
-      if (state.q) speakText(state.q.koPrompt, state.q.viPrompt);
+      if (state.q) speakPromptForMode(state.q.type);
     });
     $("btnDemoAnim").addEventListener("click", runVisualDemo);
     $("btnSkipQ").addEventListener("click", nextQuestion);
