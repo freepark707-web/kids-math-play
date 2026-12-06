@@ -3,139 +3,121 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#ff6b9d" />
+  <meta name="theme-color" content="#ff5d9e" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="반짝 숫자놀이" />
-  <title>🍓 반짝반짝 숫자 놀이 · Học Số Vui Nhộn</title>
-  <link rel="stylesheet" href="./styles.css?v=1.1" />
+  <title>🎀 반짝반짝 숫자 놀이 · Học Số Vui Nhộn v2.1</title>
+  <link rel="stylesheet" href="./styles.css?v=2.1" />
 </head>
 <body>
-  <div class="sky-bg" aria-hidden="true">
-    <span class="cloud c1">☁️</span>
-    <span class="cloud c2">☁️</span>
-    <span class="twinkle t1">✨</span>
-    <span class="twinkle t2">⭐</span>
-  </div>
-
   <div class="app-shell">
-    <!-- 상단 바: 제목 + 언어 선택(한/베/함께) + 난이도 + 스티커방 -->
+    <!-- 초슬림 상단 바 (여백 최소화 → 그림을 최대한 위로, 크게!) -->
     <header class="top-bar">
-      <div class="brand-wrap">
-        <span class="brand-badge">🍓</span>
-        <div class="brand-texts">
-          <h1 id="appTitle">반짝반짝 숫자 놀이</h1>
-          <span id="appSub" class="brand-sub">그림 보고 톡톡 · 5살 숫자 공부</span>
+      <div class="top-row-1">
+        <div class="brand-wrap">
+          <span class="brand-mini-char" id="brandCharIcon"></span>
+          <h1 id="appTitle">반짝 숫자놀이</h1>
         </div>
-      </div>
-
-      <div class="top-controls">
         <div class="lang-pills" role="group" aria-label="Language">
-          <button type="button" class="pill-btn active" data-lang="ko" id="btnLangKo">🇰🇷 한국어</button>
+          <button type="button" class="pill-btn active" data-lang="ko" id="btnLangKo">🇰🇷 한</button>
           <button type="button" class="pill-btn" data-lang="vi" id="btnLangVi">🇻🇳 Việt</button>
           <button type="button" class="pill-btn" data-lang="both" id="btnLangBoth">🇰🇷+🇻🇳</button>
         </div>
-
-        <div class="level-pills" role="group" aria-label="Difficulty">
-          <button type="button" class="lvl-btn active" data-max="5" id="btnLvl5">🐣 1~5</button>
-          <button type="button" class="lvl-btn" data-max="10" id="btnLvl10">🌟 1~10</button>
-        </div>
-
         <button type="button" class="sticker-pill" id="btnOpenStickers">
-          <span>🎁</span>
-          <strong id="stickerCountText">0</strong>
+          <span>🎁</span><strong id="stickerCountText">0</strong>
         </button>
+      </div>
+
+      <div class="top-row-2">
+        <div class="stage-pills" role="group" aria-label="Progressive Difficulty">
+          <button type="button" class="stage-btn active" data-stage="1" id="btnStage1">🐣 1단계 (그림 1~5)</button>
+          <button type="button" class="stage-btn" data-stage="2" id="btnStage2">🌼 2단계 (그림 1~10)</button>
+          <button type="button" class="stage-btn" data-stage="3" id="btnStage3">👑 3단계 (숫자만!)</button>
+        </div>
       </div>
     </header>
 
-    <!-- 4가지 그림 놀이 모드 탭 -->
+    <!-- 4가지 놀이 탭 + 별 게이지 초슬림 통합 -->
     <nav class="mode-bar" role="tablist">
       <button type="button" class="mode-btn active" data-mode="count" id="tabCount">
-        <span class="m-ic">🍓</span>
-        <span class="m-tx" id="lblTabCount">하나둘셋</span>
+        <span class="m-ic">🔢</span><span class="m-tx" id="lblTabCount">세기</span>
       </button>
       <button type="button" class="mode-btn" data-mode="add" id="tabAdd">
-        <span class="m-ic">➕</span>
-        <span class="m-tx" id="lblTabAdd">더하기</span>
+        <span class="m-ic">➕</span><span class="m-tx" id="lblTabAdd">더하기</span>
       </button>
       <button type="button" class="mode-btn" data-mode="sub" id="tabSub">
-        <span class="m-ic">➖</span>
-        <span class="m-tx" id="lblTabSub">빼기</span>
+        <span class="m-ic">➖</span><span class="m-tx" id="lblTabSub">빼기</span>
       </button>
       <button type="button" class="mode-btn" data-mode="compare" id="tabCompare">
-        <span class="m-ic">⚖️</span>
-        <span class="m-tx" id="lblTabCompare">누가 많아?</span>
+        <span class="m-ic">⚖️</span><span class="m-tx" id="lblTabCompare">누가 커?</span>
       </button>
     </nav>
 
-    <!-- 별 5개 모으면 스티커 선물! 진행 게이지 -->
-    <section class="star-progress-bar" aria-label="Reward Progress">
-      <div class="star-slots" id="starSlots">
-        <span class="star-slot">☆</span>
-        <span class="star-slot">☆</span>
-        <span class="star-slot">☆</span>
-        <span class="star-slot">☆</span>
-        <span class="star-slot">☆</span>
-      </div>
-      <span class="gift-goal" id="giftGoalBadge">🎁 선물!</span>
-    </section>
-
-    <!-- 메인 놀이 무대 -->
+    <!-- 메인 놀이 카드 (그림 최대화!) -->
     <main class="play-card" id="playCard">
-      <!-- 귀여운 말풍선 안내 + 다시 듣기 -->
-      <div class="prompt-row">
-        <div class="mascot-bubble">
-          <span class="mascot-face" id="mascotFace">🦄</span>
-          <div class="prompt-texts">
-            <div class="prompt-main" id="promptMain">딸기를 하나씩 눌러서 세어보자!</div>
-            <div class="prompt-sub" id="promptSub">Đếm từng quả dâu tây nhé!</div>
-          </div>
+      <div class="card-top-strip">
+        <div class="prompt-inline">
+          <div class="prompt-main" id="promptMain">아기상어를 하나씩 톡톡 눌러서 세어보자!</div>
+          <div class="prompt-sub" id="promptSub"></div>
         </div>
-        <button type="button" class="speak-again-btn" id="btnReplayPrompt" aria-label="다시 듣기">🔊</button>
+        <div class="strip-right">
+          <div class="star-slots" id="starSlots" aria-label="5 stars for gift">
+            <span class="star-slot">☆</span>
+            <span class="star-slot">☆</span>
+            <span class="star-slot">☆</span>
+            <span class="star-slot">☆</span>
+            <span class="star-slot">☆</span>
+          </div>
+          <button type="button" class="speak-again-btn" id="btnReplayPrompt" aria-label="다시 듣기">🔊</button>
+        </div>
       </div>
 
-      <!-- 그림 스테이지 (모드별 인터랙티브 그림판) -->
+      <!-- 대형 캐릭터 그림 무대 (Lv.3에서는 순수 대형 숫자 수식 무대로 전환!) -->
       <div class="visual-stage" id="visualStage"></div>
 
-      <!-- 수식 도우미 바 (그림과 숫자를 자연스럽게 연결!) -->
+      <!-- 수식 바 (Lv.1~2에서 그림과 수식 연결) -->
       <div class="equation-bar" id="equationBar"></div>
 
-      <!-- 정답 선택 숫자 카드 (크고 예쁜 버튼) -->
+      <!-- 정답 숫자 카드 (크고 큼직하게!) -->
       <div class="choices-grid" id="choicesGrid"></div>
 
-      <!-- 힌트 / 다시 보기 버튼 -->
+      <!-- 하단 도우미 버튼 -->
       <div class="helper-row">
-        <button type="button" class="helper-btn" id="btnDemoAnim">✨ 그림으로 다시 보기</button>
+        <button type="button" class="helper-btn" id="btnDemoAnim">✨ 하나씩 세어보기</button>
         <button type="button" class="helper-btn" id="btnSkipQ">⏭️ 다른 문제</button>
       </div>
     </main>
   </div>
 
-  <!-- 🎉 정답 축하 & 선물 스티커 모달 -->
+  <!-- 🎉 별 5개 스티커 획득 & 자동 레벨업 모달 -->
   <div class="reward-modal hidden" id="rewardModal" role="dialog" aria-modal="true">
     <div class="reward-card">
       <div class="reward-sparkle">🎉✨🌟</div>
-      <div class="reward-sticker-big" id="rewardStickerBig">🦄</div>
+      <div class="reward-sticker-big" id="rewardStickerBig"></div>
       <h2 id="rewardTitle">최고예요! 선물 스티커 획득!</h2>
-      <p id="rewardSub">Giỏi quá! Bé nhận được sticker mới!</p>
-      <button type="button" class="reward-ok-btn" id="btnCloseReward">💖 계속 놀기!</button>
+      <p id="rewardSub"></p>
+      <div class="reward-btns">
+        <button type="button" class="reward-ok-btn" id="btnCloseReward">💖 계속 놀기!</button>
+        <button type="button" class="reward-lvlup-btn hidden" id="btnLevelUpNext">🚀 다음 단계 도전!</button>
+      </div>
     </div>
   </div>
 
-  <!-- 🎁 내 스티커 보상판 모달 -->
+  <!-- 🎁 내 캐릭터 스티커방 모달 -->
   <div class="reward-modal hidden" id="stickerBookModal" role="dialog" aria-modal="true">
     <div class="reward-card sticker-book-card">
       <div class="sb-head">
-        <h2 id="sbTitle">🎁 내가 모은 반짝 스티커</h2>
+        <h2 id="sbTitle">🎁 내가 모은 인기 캐릭터 스티커</h2>
         <button type="button" class="sb-close" id="btnCloseStickerBook">✕</button>
       </div>
-      <p id="sbSub" class="sb-sub">별 5개를 모을 때마다 새 스티커가 열려요!</p>
+      <p id="sbSub" class="sb-sub">별 5개를 모을 때마다 새 캐릭터 스티커가 열려요!</p>
       <div class="sticker-grid" id="stickerGrid"></div>
     </div>
   </div>
 
-  <!-- 폭죽 캔버스 -->
   <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
 
-  <script src="./app.js?v=1.2"></script>
+  <script src="./characters.js?v=2.1"></script>
+  <script src="./app.js?v=2.1"></script>
 </body>
 </html>

@@ -1,54 +1,27 @@
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "kids_math_play_v1";
+  const STORAGE_KEY = "kids_math_play_v2";
+  const CHARS = window.KIDS_CHARS || [];
 
   const NUM_KO = ["영", "하나", "둘", "셋", "넷", "다섯", "여섯", "일곱", "여덟", "아홉", "열"];
   const NUM_VI = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín", "mười"];
 
-  const THEMES = [
-    { icon: "🍓", ko: "딸기", vi: "dâu tây", mascot: "🐰" },
-    { icon: "🍩", ko: "도넛", vi: "bánh rán", mascot: "🐻" },
-    { icon: "🍎", ko: "사과", vi: "táo", mascot: "🦊" },
-    { icon: "🧁", ko: "컵케이크", vi: "bánh kem", mascot: "🐱" },
-    { icon: "🌟", ko: "별", vi: "ngôi sao", mascot: "🦄" },
-    { icon: "🐥", ko: "병아리", vi: "gà con", mascot: "🐣" },
-    { icon: "🦋", ko: "나비", vi: "bướm", mascot: "🧚" },
-    { icon: "🎈", ko: "풍선", vi: "bóng bay", mascot: "🐶" },
-    { icon: "🦖", ko: "아기공룡", vi: "khủng long", mascot: "🦕" },
-    { icon: "🍬", ko: "사탕", vi: "kẹo ngọt", mascot: "🐼" },
-  ];
-
-  const STICKERS = [
-    { icon: "🦄", ko: "유니콘", vi: "Kỳ lân" },
-    { icon: "👑", ko: "공주왕관", vi: "Vương miện" },
-    { icon: "🦕", ko: "아기공룡", vi: "Khủng long" },
-    { icon: "🎂", ko: "생일케이크", vi: "Bánh sinh nhật" },
-    { icon: "🦋", ko: "반짝나비", vi: "Bướm xinh" },
-    { icon: "🌈", ko: "무지개", vi: "Cầu vồng" },
-    { icon: "🐱", ko: "야옹이", vi: "Mèo con" },
-    { icon: "🧜‍♀️", ko: "인어공주", vi: "Nàng tiên cá" },
-    { icon: "🚀", ko: "우주로켓", vi: "Tên lửa" },
-    { icon: "🎀", ko: "핑크리본", vi: "Nơ hồng" },
-    { icon: "🍦", ko: "아이스크림", vi: "Kem ngon" },
-    { icon: "🏆", ko: "숫자왕", vi: "Vua số học" },
-  ];
-
   const state = {
-    lang: "ko", // ko | vi | both
-    maxNum: 5,  // 5 (5살 입문) | 10 (확장)
-    mode: "count", // count | add | sub | compare
+    lang: "ko",    // ko | vi | both
+    stage: 1,      // 1 (그림 1~5) | 2 (그림 1~10) | 3 (숫자만! 암산 도전)
+    mode: "add",   // count | add | sub | compare (기본: 더하기 또는 세기)
     stars: 0,
     unlockedStickers: 0,
     q: null,
     solved: false,
     countedSet: new Set(),
-    subAnimDone: false,
+    lv3HintOpen: false,
   };
 
   const $ = (id) => document.getElementById(id);
 
-  // ── Web Audio API 실로폰 & 팡파르 효과음 (0원, 오프라인 즉시 재생) ──
+  // ── Web Audio API 실로폰 & 팡파르 효과음 ──
   let audioCtx = null;
   function getCtx() {
     if (!audioCtx) {
@@ -101,18 +74,10 @@
     playNote(300, 0.16, "sine", 0.12, 0.08);
   }
 
-  // ── 밝고 다정한 유치원 선생님 성우 MP3 플레이어 (기계 브라우저 TTS 0%!) ──
+  // ── 성우 MP3 플레이어 (한국어 SunHi + 100% 정통 하노이 북부 Google TTS!) ──
   const voicePlayer = new Audio();
   voicePlayer.preload = "auto";
   let voiceToken = 0;
-
-  function stopVoice() {
-    voiceToken += 1;
-    try {
-      voicePlayer.pause();
-      voicePlayer.currentTime = 0;
-    } catch (_) {}
-  }
 
   function playSingleMp3(key, token) {
     return new Promise((resolve) => {
@@ -121,9 +86,7 @@
       voicePlayer.onerror = () => resolve();
       voicePlayer.src = `./audio/${key}.mp3?v=1.2`;
       const p = voicePlayer.play();
-      if (p && typeof p.catch === "function") {
-        p.catch(() => resolve());
-      }
+      if (p && typeof p.catch === "function") p.catch(() => resolve());
     });
   }
 
@@ -140,31 +103,25 @@
   }
 
   function speakCountNum(n) {
-    if (n < 1 || n > 10) return;
-    playBilingualClip(`ko_cnt_${n}`, `vi_cnt_${n}`);
+    if (n >= 1 && n <= 10) playBilingualClip(`ko_cnt_${n}`, `vi_cnt_${n}`);
   }
-
   function speakPromptForMode(mode) {
-    const m = mode || (state.q && state.q.type) || "count";
-    playBilingualClip(`ko_prompt_${m}`, `vi_prompt_${m}`);
+    playBilingualClip(`ko_prompt_${mode}`, `vi_prompt_${mode}`);
   }
-
   function speakRandomWin() {
     const i = randInt(1, 5);
     playBilingualClip(`ko_win_${i}`, `vi_win_${i}`);
   }
-
   function speakGentleTry(isCompare = false) {
     const i = isCompare ? 2 : 1;
     playBilingualClip(`ko_try_${i}`, `vi_try_${i}`);
   }
-
   function speakStickerGift() {
     playBilingualClip("ko_sticker", "vi_sticker");
   }
 
-  // ── 폭죽 컨페티 애니메이션 ──
-  function launchConfetti(count = 70) {
+  // ── 폭죽 컨페티 ──
+  function launchConfetti(count = 75) {
     const cvs = $("confettiCanvas");
     if (!cvs) return;
     cvs.width = window.innerWidth;
@@ -172,8 +129,8 @@
     const ctx = cvs.getContext("2d");
     const colors = ["#ff5d9e", "#fbbf24", "#34d399", "#38bdf8", "#a78bfa", "#fb7185"];
     const parts = Array.from({ length: count }, () => ({
-      x: cvs.width * (0.2 + Math.random() * 0.6),
-      y: cvs.height * 0.35,
+      x: cvs.width * (0.18 + Math.random() * 0.64),
+      y: cvs.height * 0.32,
       vx: (Math.random() - 0.5) * 14,
       vy: -6 - Math.random() * 10,
       size: 7 + Math.random() * 7,
@@ -215,7 +172,8 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         lang: state.lang,
-        maxNum: state.maxNum,
+        stage: state.stage,
+        mode: state.mode,
         stars: state.stars,
         unlockedStickers: state.unlockedStickers,
       }));
@@ -227,32 +185,42 @@
       const d = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
       if (d) {
         if (["ko", "vi", "both"].includes(d.lang)) state.lang = d.lang;
-        if ([5, 10].includes(d.maxNum)) state.maxNum = d.maxNum;
+        if ([1, 2, 3].includes(Number(d.stage))) state.stage = Number(d.stage);
+        if (["count", "add", "sub", "compare"].includes(d.mode)) state.mode = d.mode;
         state.stars = Number(d.stars) || 0;
         state.unlockedStickers = Number(d.unlockedStickers) || 0;
       }
     } catch (_) {}
   }
 
-  // ── UI 다국어 라벨 ──
+  function getMaxNum() {
+    return state.stage === 1 ? 5 : 10;
+  }
+
   function applyLabels() {
     const isVi = state.lang === "vi";
     const isBoth = state.lang === "both";
-    $("appTitle").textContent = isVi ? "Học Số Vui Nhộn" : isBoth ? "반짝 숫자놀이 · Học Số" : "반짝반짝 숫자 놀이";
-    $("appSub").textContent = isVi ? "Nhìn hình chạm nhẹ · Bé 5 tuổi học toán" : isBoth ? "5살 그림 숫자놀이 · Bé 5 tuổi" : "그림 보고 톡톡 · 5살 숫자 공부";
-    $("lblTabCount").textContent = isVi ? "Đếm số" : "하나둘셋";
-    $("lblTabAdd").textContent = isVi ? "Phép cộng" : "더하기";
-    $("lblTabSub").textContent = isVi ? "Phép trừ" : "빼기";
-    $("lblTabCompare").textContent = isVi ? "Bên nào nhiều?" : "누가 많아?";
-    $("giftGoalBadge").textContent = isVi ? "🎁 Quà!" : "🎁 선물!";
-    $("btnDemoAnim").textContent = isVi ? "✨ Xem lại hình" : "✨ 그림으로 다시 보기";
+    $("appTitle").textContent = isVi ? "Học Số Vui Nhộn" : isBoth ? "반짝 숫자놀이 · Học Số" : "반짝 숫자놀이";
+    $("btnStage1").textContent = isVi ? "🐣 Bước 1 (Hình 1~5)" : "🐣 1단계 (그림 1~5)";
+    $("btnStage2").textContent = isVi ? "🌼 Bước 2 (Hình 1~10)" : "🌼 2단계 (그림 1~10)";
+    $("btnStage3").textContent = isVi ? "👑 Bước 3 (Chỉ số!)" : "👑 3단계 (숫자만!)";
+    $("lblTabCount").textContent = isVi ? "Đếm số" : "세기";
+    $("lblTabAdd").textContent = isVi ? "Cộng" : "더하기";
+    $("lblTabSub").textContent = isVi ? "Trừ" : "빼기";
+    $("lblTabCompare").textContent = isVi ? "Số lớn?" : "누가 커?";
     $("btnSkipQ").textContent = isVi ? "⏭️ Câu khác" : "⏭️ 다른 문제";
-    $("sbTitle").textContent = isVi ? "🎁 Bộ sưu tập Sticker của bé" : "🎁 내가 모은 반짝 스티커";
-    $("sbSub").textContent = isVi ? "Đủ 5 ngôi sao bé sẽ mở được 1 sticker mới!" : "별 5개를 모을 때마다 새 스티커가 열려요!";
+    $("sbTitle").textContent = isVi ? "🎁 Bộ sưu tập nhân vật của bé" : "🎁 내가 모은 인기 캐릭터 스티커";
+    $("sbSub").textContent = isVi ? "Đủ 5 ngôi sao bé mở thêm 1 nhân vật mới!" : "별 5개를 모을 때마다 새 캐릭터 스티커가 열려요!";
     $("btnCloseReward").textContent = isVi ? "💖 Chơi tiếp nào!" : "💖 계속 놀기!";
 
+    if (state.stage === 3) {
+      $("btnDemoAnim").textContent = isVi ? "💡 Xem hình gợi ý" : "💡 그림 힌트 잠깐 보기";
+    } else {
+      $("btnDemoAnim").textContent = isVi ? "✨ Đếm lại từng hình" : "✨ 하나씩 세어보기";
+    }
+
     document.querySelectorAll(".pill-btn").forEach((b) => b.classList.toggle("active", b.dataset.lang === state.lang));
-    document.querySelectorAll(".lvl-btn").forEach((b) => b.classList.toggle("active", Number(b.dataset.max) === state.maxNum));
+    document.querySelectorAll(".stage-btn").forEach((b) => b.classList.toggle("active", Number(b.dataset.stage) === state.stage));
     document.querySelectorAll(".mode-btn").forEach((b) => b.classList.toggle("active", b.dataset.mode === state.mode));
 
     updateStarsUi();
@@ -269,13 +237,29 @@
     $("stickerCountText").textContent = String(state.unlockedStickers);
   }
 
-  // ── 문제 생성기 (5살 눈높이 최적화) ──
   function randInt(min, max) {
     return Math.floor(Math.random() * (max - min + 1)) + min;
   }
 
-  function pickTheme() {
-    return THEMES[Math.floor(Math.random() * THEMES.length)];
+  let firstQuestionLaunch = true;
+  let lastCharId = null;
+
+  function pickChar() {
+    if (!CHARS.length) {
+      return { id: "hachuping", ko: "하츄핑", vi: "Hachuping", bg: "#fff0f6", border: "#ff5d9e", svg: "🎀" };
+    }
+    // 첫 문제는 5살 최애 '하츄핑'이 먼저 반겨줌!
+    if (firstQuestionLaunch) {
+      firstQuestionLaunch = false;
+      const hachu = CHARS.find((c) => c.id === "hachuping") || CHARS[0];
+      lastCharId = hachu.id;
+      return hachu;
+    }
+    // 방금 나온 캐릭터와 겹치지 않게 랜덤 순환
+    const pool = CHARS.filter((c) => c.id !== lastCharId);
+    const chosen = pool[Math.floor(Math.random() * pool.length)] || CHARS[0];
+    lastCharId = chosen.id;
+    return chosen;
   }
 
   function makeChoices(answer, maxVal) {
@@ -288,55 +272,70 @@
       const cand = randInt(low, high);
       if (cand !== answer) set.add(cand);
     }
-    while (set.size < 3) set.add(randInt(1, 5));
+    while (set.size < 3) set.add(randInt(1, 10));
     return Array.from(set).sort(() => Math.random() - 0.5);
   }
 
   function nextQuestion() {
     state.solved = false;
     state.countedSet = new Set();
-    state.subAnimDone = false;
-    const theme = pickTheme();
-    const maxN = state.maxNum;
+    state.lv3HintOpen = false;
+    const ch = pickChar();
+    const maxN = getMaxNum();
 
-    if (state.mode === "count") {
+    // Lv.3 숫자만 모드에서는 '세기' 대신 자동으로 더하기/빼기/숫자비교 중 출제!
+    let effMode = state.mode;
+    if (state.stage === 3 && effMode === "count") {
+      effMode = "add";
+      state.mode = "add";
+      applyLabels();
+    }
+
+    if (effMode === "count") {
       const ans = randInt(1, maxN);
       state.q = {
         type: "count",
-        theme,
+        char: ch,
         answer: ans,
         choices: makeChoices(ans, maxN),
-        koPrompt: `${theme.ko}를 하나씩 톡톡 눌러서 세어보자! 모두 몇 개일까?`,
-        viPrompt: `Chạm vào từng ${theme.vi} để đếm nhé! Có tất cả mấy cái?`,
+        koPrompt: `${ch.ko}를 하나씩 톡톡 눌러서 세어보자! 모두 몇 마리일까?`,
+        viPrompt: `Chạm từng ${ch.vi} để đếm nhé! Có tất cả mấy bạn?`,
       };
-    } else if (state.mode === "add") {
-      // 합이 maxN 이하가 되도록 자연스러운 유아 더하기
+    } else if (effMode === "add") {
       const total = randInt(2, maxN);
       const a = randInt(1, total - 1);
       const b = total - a;
       state.q = {
         type: "add",
-        theme,
+        char: ch,
         a,
         b,
         answer: total,
         choices: makeChoices(total, maxN),
-        koPrompt: `${theme.ko} ${a}개랑 ${b}개가 만나면 모두 몇 개일까?`,
-        viPrompt: `${a} ${theme.vi} thêm ${b} ${theme.vi} là tất cả mấy cái nhỉ?`,
+        koPrompt: state.stage === 3
+          ? `👑 숫자 박사! ${a} 더하기 ${b}는 얼마일까? 정답만 톡 눌러봐!`
+          : `${ch.ko} ${a} + ${b} 만나면 모두 몇일까?`,
+        viPrompt: state.stage === 3
+          ? `👑 Siêu trí tuệ! ${a} cộng ${b} bằng mấy nhỉ?`
+          : `${a} ${ch.vi} thêm ${b} ${ch.vi} là tất cả mấy bạn nhỉ?`,
       };
-    } else if (state.mode === "sub") {
+    } else if (effMode === "sub") {
       const a = randInt(2, maxN);
       const b = randInt(1, a - 1);
       const ans = a - b;
       state.q = {
         type: "sub",
-        theme,
+        char: ch,
         a,
         b,
         answer: ans,
         choices: makeChoices(ans, maxN),
-        koPrompt: `${theme.ko} ${a}개에서 ${b}개가 뿅 사라졌어! 몇 개 남았을까?`,
-        viPrompt: `Có ${a} ${theme.vi}, bay mất ${b} cái rồi! Còn lại mấy cái?`,
+        koPrompt: state.stage === 3
+          ? `👑 숫자 박사! ${a} 빼기 ${b}는 얼마일까? 정답만 톡 눌러봐!`
+          : `${ch.ko} ${a}에서 ${b}이 뿅 사라졌어! 몇 남았을까?`,
+        viPrompt: state.stage === 3
+          ? `👑 Siêu trí tuệ! ${a} trừ ${b} bằng mấy nhỉ?`
+          : `Có ${a} ${ch.vi}, đi mất ${b} bạn rồi! Còn mấy bạn?`,
       };
     } else {
       let a = randInt(1, maxN);
@@ -344,22 +343,26 @@
       while (b === a) b = randInt(1, maxN);
       state.q = {
         type: "compare",
-        theme,
+        char: ch,
         a,
         b,
         answer: a > b ? "A" : "B",
-        koPrompt: `어느 접시에 ${theme.ko}가 더 많을까? 더 많은 접시를 톡! 눌러봐!`,
-        viPrompt: `Đĩa nào có nhiều ${theme.vi} hơn nhỉ? Bấm vào đĩa nhiều hơn nhé!`,
+        koPrompt: state.stage === 3
+          ? `👑 어느 숫자가 더 클까? 더 큰 숫자를 톡 눌러봐!`
+          : `어느 쪽에 ${ch.ko}가 더 많을까? 톡 눌러봐!`,
+        viPrompt: state.stage === 3
+          ? `👑 Số nào lớn hơn nhỉ? Bấm vào số lớn hơn nhé!`
+          : `Bên nào có nhiều ${ch.vi} hơn nhỉ? Bấm vào nhé!`,
       };
     }
 
     renderQuestion();
+    speakPromptForMode(state.q.type);
   }
 
   function renderPromptTexts() {
     const q = state.q;
     if (!q) return;
-    $("mascotFace").textContent = q.theme.mascot;
     if (state.lang === "ko") {
       $("promptMain").textContent = q.koPrompt;
       $("promptSub").textContent = "";
@@ -376,7 +379,8 @@
     const eq = $("equationBar");
     const q = state.q;
     eq.innerHTML = "";
-    if (!q || q.type === "compare") {
+    // Lv.3는 무대 자체가 거대 수식이므로 아래 중복 equationBar 숨김!
+    if (!q || q.type === "compare" || (state.stage === 3 && !state.lv3HintOpen)) {
       eq.style.display = "none";
       return;
     }
@@ -387,9 +391,9 @@
     if (q.type === "count") {
       const cnt = state.countedSet.size;
       eq.innerHTML = `
-        <span class="eq-chip">${q.theme.icon}</span>
+        <span class="eq-chip">${q.char.ko}</span>
         <span class="eq-chip eq-op">=</span>
-        <span class="${ansCls}" id="eqAnswerBox">${solvedAnswer !== null ? solvedAnswer : (cnt > 0 ? cnt : "?")}</span>
+        <span class="${ansCls}">${solvedAnswer !== null ? solvedAnswer : (cnt > 0 ? cnt : "?")}</span>
       `;
     } else if (q.type === "add") {
       eq.innerHTML = `
@@ -397,7 +401,7 @@
         <span class="eq-chip eq-op">+</span>
         <span class="eq-chip">${q.b}</span>
         <span class="eq-chip eq-op">=</span>
-        <span class="${ansCls}" id="eqAnswerBox">${ansText}</span>
+        <span class="${ansCls}">${ansText}</span>
       `;
     } else if (q.type === "sub") {
       eq.innerHTML = `
@@ -405,9 +409,33 @@
         <span class="eq-chip eq-op">−</span>
         <span class="eq-chip">${q.b}</span>
         <span class="eq-chip eq-op">=</span>
-        <span class="${ansCls}" id="eqAnswerBox">${ansText}</span>
+        <span class="${ansCls}">${ansText}</span>
       `;
     }
+  }
+
+  function makeCharToken(ch, idx, dense, clickable = true) {
+    const tk = document.createElement("button");
+    tk.type = "button";
+    tk.className = `item-token ${dense ? "dense" : ""}`;
+    tk.style.background = ch.bg;
+    tk.style.borderColor = ch.border;
+    tk.style.animationDelay = `${idx * 0.05}s`;
+    tk.innerHTML = ch.svg;
+    if (clickable) {
+      tk.addEventListener("click", () => {
+        if (!state.countedSet.has(idx)) {
+          state.countedSet.add(idx);
+          const n = state.countedSet.size;
+          tk.classList.add("counted");
+          tk.innerHTML = `${ch.svg}<span class="count-badge">${n}</span>`;
+          playCountPop(n);
+          speakCountNum(n);
+          if (state.q && state.q.type === "count") renderEquation(state.solved ? state.q.answer : null);
+        }
+      });
+    }
+    return tk;
   }
 
   function renderQuestion() {
@@ -419,27 +447,30 @@
     renderPromptTexts();
     renderEquation(null);
 
-    if (q.type === "count") {
+    const isPureNum = state.stage === 3 && !state.lv3HintOpen;
+    const isDense = getMaxNum() > 5;
+
+    if (isPureNum && (q.type === "add" || q.type === "sub")) {
+      // 👑 3단계: 캐릭터 그림 싹 빼고 거대한 숫자 수식만!
+      const wrap = document.createElement("div");
+      wrap.className = "pure-math-stage";
+      const opSym = q.type === "add" ? "+" : "−";
+      wrap.innerHTML = `
+        <span class="pure-badge">${state.lang === "vi" ? "👑 Bước 3 · Tự tính nhẩm!" : "👑 3단계 · 그림 없이 암산 도전!"}</span>
+        <div class="pure-eq-row">
+          <div class="pure-num-card n-left">${q.a}</div>
+          <span class="pure-op">${opSym}</span>
+          <div class="pure-num-card n-right">${q.b}</div>
+          <span class="pure-op">=</span>
+          <div class="pure-num-card n-q" id="pureAnswerCard">?</div>
+        </div>
+      `;
+      stage.appendChild(wrap);
+    } else if (q.type === "count") {
       const grid = document.createElement("div");
       grid.className = "count-grid";
       for (let i = 0; i < q.answer; i += 1) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "item-token";
-        btn.style.animationDelay = `${i * 0.06}s`;
-        btn.innerHTML = `<span>${q.theme.icon}</span>`;
-        btn.addEventListener("click", () => {
-          if (!state.countedSet.has(i)) {
-            state.countedSet.add(i);
-            const n = state.countedSet.size;
-            btn.classList.add("counted");
-            btn.innerHTML = `<span>${q.theme.icon}</span><span class="count-badge">${n}</span>`;
-            playCountPop(n);
-            speakCountNum(n);
-            renderEquation(state.solved ? q.answer : null);
-          }
-        });
-        grid.appendChild(btn);
+        grid.appendChild(makeCharToken(q.char, i, q.answer > 5, true));
       }
       stage.appendChild(grid);
     } else if (q.type === "add") {
@@ -451,23 +482,7 @@
         const itemsDiv = document.createElement("div");
         itemsDiv.className = "basket-items";
         for (let i = 0; i < count; i += 1) {
-          const idx = offset + i;
-          const tk = document.createElement("button");
-          tk.type = "button";
-          tk.className = "item-token";
-          tk.style.animationDelay = `${idx * 0.06}s`;
-          tk.innerHTML = `<span>${q.theme.icon}</span>`;
-          tk.addEventListener("click", () => {
-            if (!state.countedSet.has(idx)) {
-              state.countedSet.add(idx);
-              const n = state.countedSet.size;
-              tk.classList.add("counted");
-              tk.innerHTML = `<span>${q.theme.icon}</span><span class="count-badge">${n}</span>`;
-              playCountPop(n);
-              speakCountNum(n);
-            }
-          });
-          itemsDiv.appendChild(tk);
+          itemsDiv.appendChild(makeCharToken(q.char, offset + i, isDense || count >= 4, true));
         }
         const tag = document.createElement("div");
         tag.className = "basket-num-tag";
@@ -476,11 +491,9 @@
         b.appendChild(tag);
         return b;
       };
-
       const op = document.createElement("div");
       op.className = "op-circle";
       op.textContent = "+";
-
       wrap.appendChild(makeBasket(q.a, "b-left", 0));
       wrap.appendChild(op);
       wrap.appendChild(makeBasket(q.b, "b-right", q.a));
@@ -489,38 +502,21 @@
       const banner = document.createElement("div");
       banner.className = "sub-banner";
       banner.textContent = state.lang === "vi"
-        ? `💨 ${q.b} ${q.theme.vi} bay đi mất rồi! Đếm phần còn lại nhé!`
-        : `💨 ${q.theme.ko} ${q.b}개가 뿅! 날아갔어요! 남은 걸 톡톡 세어봐요!`;
+        ? `💨 ${q.b} bạn đi mất rồi! Đếm phần còn lại nhé!`
+        : `💨 ${q.char.ko} ${q.b}마리가 뿅! 사라졌어요! 남은 걸 세어봐요!`;
       stage.appendChild(banner);
 
       const grid = document.createElement("div");
       grid.className = "count-grid";
       const tokens = [];
       for (let i = 0; i < q.a; i += 1) {
-        const tk = document.createElement("button");
-        tk.type = "button";
-        tk.className = "item-token";
-        tk.style.animationDelay = `${i * 0.05}s`;
-        tk.innerHTML = `<span>${q.theme.icon}</span>`;
         const isRemoved = i >= q.answer;
-        if (!isRemoved) {
-          tk.addEventListener("click", () => {
-            if (!state.countedSet.has(i)) {
-              state.countedSet.add(i);
-              const n = state.countedSet.size;
-              tk.classList.add("counted");
-              tk.innerHTML = `<span>${q.theme.icon}</span><span class="count-badge">${n}</span>`;
-              playCountPop(n);
-              speakCountNum(n);
-            }
-          });
-        }
+        const tk = makeCharToken(q.char, i, q.a > 5, !isRemoved);
         grid.appendChild(tk);
         tokens.push({ tk, isRemoved });
       }
       stage.appendChild(grid);
 
-      // 잠시 후 뒤쪽 b개가 뿅~ 사라지는 직관 애니메이션!
       setTimeout(() => {
         if (state.q !== q) return;
         let delay = 0;
@@ -531,35 +527,43 @@
               tk.classList.add("removed");
               playPopOut();
             }, delay);
-            delay += 260;
+            delay += 240;
           }
         });
-      }, 450);
+      }, 380);
     } else if (q.type === "compare") {
       choices.style.display = "none";
       const wrap = document.createElement("div");
       wrap.className = "compare-stage";
-
       const makePlate = (side, count, cls) => {
         const p = document.createElement("button");
         p.type = "button";
         p.className = `compare-plate ${cls}`;
-        const items = document.createElement("div");
-        items.className = "plate-items";
-        items.innerHTML = Array.from({ length: count }, () => `<span>${q.theme.icon}</span>`).join("");
-        const lbl = document.createElement("div");
-        lbl.className = "plate-label";
-        lbl.textContent = side === "A"
-          ? (state.lang === "vi" ? "Đĩa Trái" : "왼쪽 접시")
-          : (state.lang === "vi" ? "Đĩa Phải" : "오른쪽 접시");
-        p.appendChild(items);
-        p.appendChild(lbl);
-
+        if (isPureNum) {
+          p.innerHTML = `<div class="plate-pure-num">${count}</div><div class="plate-label">${side === "A" ? (state.lang === "vi" ? "Bên Trái" : "왼쪽") : (state.lang === "vi" ? "Bên Phải" : "오른쪽")}</div>`;
+        } else {
+          const items = document.createElement("div");
+          items.className = "plate-items";
+          for (let i = 0; i < count; i += 1) {
+            const cdiv = document.createElement("div");
+            cdiv.className = `plate-char ${count > 4 ? "dense" : ""}`;
+            cdiv.innerHTML = q.char.svg;
+            items.appendChild(cdiv);
+          }
+          const lbl = document.createElement("div");
+          lbl.className = "plate-label";
+          lbl.textContent = side === "A"
+            ? (state.lang === "vi" ? "Bên Trái" : "왼쪽")
+            : (state.lang === "vi" ? "Bên Phải" : "오른쪽");
+          p.appendChild(items);
+          p.appendChild(lbl);
+        }
         p.addEventListener("click", () => {
           if (state.solved) return;
           if (side === q.answer) {
             p.classList.add("correct-win");
-            lbl.textContent = `🎉 ${count}!`;
+            const lb = p.querySelector(".plate-label");
+            if (lb) lb.textContent = `🎉 ${count}!`;
             onAnswerCorrect(count);
           } else {
             p.classList.add("try-shake");
@@ -570,36 +574,33 @@
         });
         return p;
       };
-
       wrap.appendChild(makePlate("A", q.a, "plate-a"));
       wrap.appendChild(makePlate("B", q.b, "plate-b"));
       stage.appendChild(wrap);
     }
 
-    // 숫자 선택 버튼 렌더링 (count, add, sub)
+    // 정답 선택 숫자 버튼:
+    // Lv.1 = 숫자 + 점 힌트 + 글자 | Lv.2 = 숫자 + 글자 (점 제거!) | Lv.3 = 순수 결과 숫자만 크게!
     if (q.type !== "compare") {
       choices.style.display = "grid";
       q.choices.forEach((num) => {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "choice-btn";
-        const dots = "●".repeat(Math.min(num, 10));
-        const word = state.lang === "vi"
-          ? NUM_VI[num]
-          : state.lang === "both"
-          ? `${NUM_KO[num]} · ${NUM_VI[num]}`
-          : NUM_KO[num];
-        btn.innerHTML = `
-          <span class="choice-num">${num}</span>
-          <span class="choice-dots">${dots}</span>
-          <span class="choice-word">${word}</span>
-        `;
+        if (state.stage === 3) {
+          btn.innerHTML = `<span class="choice-num">${num}</span>`;
+        } else if (state.stage === 2) {
+          const word = state.lang === "vi" ? NUM_VI[num] : state.lang === "both" ? `${NUM_KO[num]} · ${NUM_VI[num]}` : NUM_KO[num];
+          btn.innerHTML = `<span class="choice-num">${num}</span><span class="choice-word">${word}</span>`;
+        } else {
+          const dots = "●".repeat(Math.min(num, 10));
+          const word = state.lang === "vi" ? NUM_VI[num] : state.lang === "both" ? `${NUM_KO[num]} · ${NUM_VI[num]}` : NUM_KO[num];
+          btn.innerHTML = `<span class="choice-num">${num}</span><span class="choice-dots">${dots}</span><span class="choice-word">${word}</span>`;
+        }
         btn.addEventListener("click", () => handleChoiceClick(btn, num));
         choices.appendChild(btn);
       });
     }
-
-    speakPromptForMode(q.type);
   }
 
   function handleChoiceClick(btn, num) {
@@ -608,57 +609,80 @@
     if (num === q.answer) {
       btn.classList.add("is-correct");
       renderEquation(q.answer);
+      const pc = $("pureAnswerCard");
+      if (pc) {
+        pc.textContent = String(q.answer);
+        pc.classList.remove("n-q");
+        pc.classList.add("n-solved");
+      }
       onAnswerCorrect(q.answer);
     } else {
       btn.classList.add("is-wrong");
       playGentleTry();
       speakGentleTry(false);
-      setTimeout(() => btn.classList.remove("is-wrong"), 500);
+      setTimeout(() => btn.classList.remove("is-wrong"), 480);
     }
   }
 
-  function onAnswerCorrect(ansNum) {
+  function onAnswerCorrect() {
     state.solved = true;
     playSuccessFanfare();
-    launchConfetti(65);
+    launchConfetti(70);
     speakRandomWin();
 
     state.stars += 1;
     const gotSticker = state.stars % 5 === 0;
-    if (gotSticker && state.unlockedStickers < STICKERS.length) {
+    if (gotSticker && state.unlockedStickers < CHARS.length) {
       state.unlockedStickers += 1;
     }
     saveProgress();
     updateStarsUi();
 
     if (gotSticker) {
-      const idx = Math.min(STICKERS.length - 1, Math.max(0, state.unlockedStickers - 1));
-      const st = STICKERS[idx];
-      $("rewardStickerBig").textContent = st.icon;
+      const idx = Math.min(CHARS.length - 1, Math.max(0, state.unlockedStickers - 1));
+      const ch = CHARS[idx];
+      $("rewardStickerBig").innerHTML = ch.svg;
       $("rewardTitle").textContent = state.lang === "vi"
-        ? `Bé giỏi quá! Mở được sticker ${st.vi}!`
-        : `최고예요! '${st.ko}' 스티커 선물!`;
-      $("rewardSub").textContent = state.lang === "both"
-        ? `Giỏi quá! Bé nhận được sticker ${st.vi}!`
-        : state.lang === "vi"
-        ? "Bé đã gom đủ 5 ngôi sao!"
-        : "별 5개를 다 모았어요! 정말 멋져요!";
+        ? `Bé giỏi quá! Mở được bạn ${ch.vi}!`
+        : `최고예요! '${ch.ko}' 스티커 선물!`;
+      const canLvlUp = state.stage < 3;
+      const lvlBtn = $("btnLevelUpNext");
+      if (canLvlUp) {
+        lvlBtn.classList.remove("hidden");
+        const nextSt = state.stage + 1;
+        lvlBtn.textContent = nextSt === 2
+          ? (state.lang === "vi" ? "🚀 Lên Bước 2 (1~10)!" : "🚀 2단계(1~10)로 올라가기!")
+          : (state.lang === "vi" ? "👑 Lên Bước 3 (Chỉ số!)" : "👑 3단계(숫자만!) 도전하기!");
+        $("rewardSub").textContent = state.lang === "vi"
+          ? "Bé đã gom đủ 5 ngôi sao! Thử lên bước khó hơn nhé!"
+          : "별 5개를 다 모았어요! 다음 단계로 올라가 볼까요?";
+      } else {
+        lvlBtn.classList.add("hidden");
+        $("rewardSub").textContent = state.lang === "vi"
+          ? "Bé là siêu nhân toán học rồi!"
+          : "와아! 3단계 숫자 박사님이 되었어요!";
+      }
       setTimeout(() => {
         $("rewardModal").classList.remove("hidden");
-        launchConfetti(100);
+        launchConfetti(105);
         speakStickerGift();
-      }, 1100);
+      }, 1050);
     } else {
       setTimeout(() => {
         if (state.solved) nextQuestion();
-      }, 2100);
+      }, 1900);
     }
   }
 
-  // 그림으로 자동 세어주기(데모 힌트 애니메이션!)
   function runVisualDemo() {
     const q = state.q;
     if (!q) return;
+    // Lv.3에서 누르면 잠깐 캐릭터 그림 힌트를 열어줌!
+    if (state.stage === 3 && !state.lv3HintOpen) {
+      state.lv3HintOpen = true;
+      renderQuestion();
+      return;
+    }
     if (q.type === "compare") {
       speakPromptForMode("compare");
       return;
@@ -667,7 +691,7 @@
     state.countedSet = new Set();
     tokens.forEach((tk) => {
       tk.classList.remove("counted");
-      tk.innerHTML = `<span>${q.theme.icon}</span>`;
+      tk.innerHTML = q.char.svg;
     });
     tokens.forEach((tk, idx) => {
       setTimeout(() => {
@@ -675,22 +699,22 @@
         const n = idx + 1;
         state.countedSet.add(idx);
         tk.classList.add("counted");
-        tk.innerHTML = `<span>${q.theme.icon}</span><span class="count-badge">${n}</span>`;
+        tk.innerHTML = `${q.char.svg}<span class="count-badge">${n}</span>`;
         playCountPop(n);
         speakCountNum(n);
-      }, idx * 720);
+      }, idx * 700);
     });
   }
 
   function openStickerBook() {
     const grid = $("stickerGrid");
     grid.innerHTML = "";
-    STICKERS.forEach((st, idx) => {
+    CHARS.forEach((ch, idx) => {
       const unlocked = idx < state.unlockedStickers;
       const cell = document.createElement("div");
       cell.className = `sticker-cell ${unlocked ? "" : "locked"}`;
-      const name = state.lang === "vi" ? st.vi : st.ko;
-      cell.innerHTML = `<span>${unlocked ? st.icon : "❓"}</span><small>${unlocked ? name : "???"}</small>`;
+      const name = state.lang === "vi" ? ch.vi : ch.ko;
+      cell.innerHTML = `<div class="sc-art">${unlocked ? ch.svg : "❓"}</div><small>${unlocked ? name : "???"}</small>`;
       grid.appendChild(cell);
     });
     $("stickerBookModal").classList.remove("hidden");
@@ -706,9 +730,9 @@
       });
     });
 
-    document.querySelectorAll(".lvl-btn").forEach((btn) => {
+    document.querySelectorAll(".stage-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        state.maxNum = Number(btn.dataset.max);
+        state.stage = Number(btn.dataset.stage);
         saveProgress();
         applyLabels();
         nextQuestion();
@@ -718,6 +742,7 @@
     document.querySelectorAll(".mode-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.mode = btn.dataset.mode;
+        saveProgress();
         applyLabels();
         nextQuestion();
       });
@@ -732,6 +757,13 @@
       $("rewardModal").classList.add("hidden");
       nextQuestion();
     });
+    $("btnLevelUpNext").addEventListener("click", () => {
+      if (state.stage < 3) state.stage += 1;
+      saveProgress();
+      $("rewardModal").classList.add("hidden");
+      applyLabels();
+      nextQuestion();
+    });
     $("btnOpenStickers").addEventListener("click", openStickerBook);
     $("btnCloseStickerBook").addEventListener("click", () => {
       $("stickerBookModal").classList.add("hidden");
@@ -740,6 +772,7 @@
 
   function init() {
     loadProgress();
+    if ($("brandCharIcon") && CHARS[0]) $("brandCharIcon").innerHTML = CHARS[0].svg;
     applyLabels();
     bindEvents();
     nextQuestion();
