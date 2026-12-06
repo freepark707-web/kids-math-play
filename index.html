@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#ff5d9e" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="반짝 키즈 아카데미" />
-  <title>🎀 반짝 키즈 아카데미 (5세~초1 · 공부 &amp; 별 보상 게임) v4.5</title>
-  <link rel="stylesheet" href="./styles.css?v=4.5" />
+  <title>🎀 반짝 키즈 아카데미 (5세~초1 · 공부 &amp; 별 보상 게임) v4.6</title>
+  <link rel="stylesheet" href="./styles.css?v=4.6" />
 </head>
 <body>
   <div class="app-shell">
@@ -342,8 +342,11 @@
       </div>
 
       <div class="rain-controls">
-        <div class="rain-heard" id="rainHeardText">🎤 마이크를 켜고 내려오는 단어를 말해보세요!</div>
-        <button type="button" class="rain-mic-btn" id="btnRainMic">🎤 마이크 켜고 말하기!</button>
+        <div class="rain-meter-row">
+          <div class="rain-heard" id="rainHeardText">🎤 시작하면 마이크가 자동으로 켜져요!</div>
+          <div class="rain-mic-meter" aria-hidden="true"><div class="rain-mic-meter-fill" id="rainMicMeterFill"></div></div>
+        </div>
+        <button type="button" class="rain-mic-btn" id="btnRainMic">🎤 마이크 켜기 (말해서 터뜨리기!)</button>
         <form class="rain-type-form" id="rainTypeForm">
           <input type="text" class="rain-type-input" id="rainTypeInput" placeholder="⌨️ 타자로도 입력 가능! (초1 연습)" autocomplete="off" />
           <button type="submit" class="rain-type-submit">💥 팡!</button>
@@ -404,10 +407,10 @@
 
   <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
 
-  <script src="./characters.js?v=4.5"></script>
-  <script src="./learning_data.js?v=4.5"></script>
-  <script src="./music_box.js?v=4.5"></script>
-  <script src="./word_rain.js?v=4.5"></script>
-  <script src="./app.js?v=4.5"></script>
+  <script src="./characters.js?v=4.6"></script>
+  <script src="./learning_data.js?v=4.6"></script>
+  <script src="./music_box.js?v=4.6"></script>
+  <script src="./word_rain.js?v=4.6"></script>
+  <script src="./app.js?v=4.6"></script>
 </body>
 </html>
